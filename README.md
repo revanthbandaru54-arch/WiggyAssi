@@ -9,6 +9,12 @@
   Voice-first floating 3D companion with Gemini Voice Mode live transcription, natural offline Piper neural TTS, per-activation multi-query sessions, and a multi-provider HUD Dashboard.
 </p>
 
+## Character Showcase: Spidey
+
+<p align="center">
+  <img src="docs/assets/spidey-showcase.png" alt="WiggyAssi 3D Spidey Showcase — Idle, Listening with Radio Mic, and Speaking with Golden Saxophone" width="840" />
+</p>
+
 ---
 
 ## Key Features

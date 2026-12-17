@@ -288,10 +288,12 @@ export const Character3D: React.FC<Character3DProps> = ({
 
     let rafId = 0
     const startTime = performance.now()
+    let lastTime = startTime
     const lerp = THREE.MathUtils.lerp
 
     let updateScene: (
       t: number,
+      dt: number,
       currentMode: CharacterAnimMode,
       micLvl: number,
       spkLvl: number,
@@ -342,9 +344,9 @@ export const Character3D: React.FC<Character3DProps> = ({
       const webMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 })
       const brassMat = new THREE.MeshPhongMaterial({
         color: 0xfacc15,
-        emissive: 0x452b00,
+        emissive: 0x5c3a00,
         specular: 0xfffbeb,
-        shininess: 90,
+        shininess: 95,
         flatShading: true
       })
       const darkMat = new THREE.MeshPhongMaterial({
@@ -385,12 +387,12 @@ export const Character3D: React.FC<Character3DProps> = ({
       heroGroup.position.set(0, -0.06, 0)
       scene.add(heroGroup)
 
-      // Web strand held cleanly by raised left arm; hides cleanly when playing sax
+      // Web strand ending cleanly inside Spidey's raised left mitten; retracts upward in speaking mode
       const webStrand = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.015, 0.015, 2.4, 6),
+        new THREE.CylinderGeometry(0.016, 0.016, 2.0, 6),
         webMat
       )
-      webStrand.position.set(-0.58, 1.5, 0.04)
+      webStrand.position.set(-0.61, 1.52, 0.05)
       heroGroup.add(webStrand)
 
       const torsoGroup = new THREE.Group()
@@ -472,6 +474,9 @@ export const Character3D: React.FC<Character3DProps> = ({
       }
       const leftArm = buildArm(-1)
       const rightArm = buildArm(1)
+      // Initialize left arm in raised web-gripping pose from frame 0
+      leftArm.shoulder.rotation.set(-0.12, 0, -2.55)
+      leftArm.forearm.rotation.x = 0.22
 
       const buildLeg = (side: -1 | 1): { thigh: THREE.Group; shin: THREE.Group } => {
         const thigh = new THREE.Group()
@@ -502,73 +507,73 @@ export const Character3D: React.FC<Character3DProps> = ({
       rightLeg.thigh.rotation.set(-0.62, 0, 0.28)
       rightLeg.shin.rotation.set(1.02, 0, 0)
 
-      // Radio Mic pointed FORWARD & UP toward the user when right arm extends in listening mode
+      // Radio Mic angled in clear 3/4 silhouette when right arm extends in listening mode
       const radioMicGroup = new THREE.Group()
-      radioMicGroup.position.set(0.02, -0.26, 0.04)
-      radioMicGroup.rotation.x = 2.15
+      radioMicGroup.position.set(0.04, -0.26, 0.06)
+      radioMicGroup.rotation.set(1.35, 0, -0.32)
       rightArm.forearm.add(radioMicGroup)
-      const micHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.26, 7), darkMat)
-      micHandle.position.set(0, 0.12, 0)
+      const micHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.054, 0.28, 7), darkMat)
+      micHandle.position.set(0, 0.13, 0)
       radioMicGroup.add(micHandle)
-      const micCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.07, 0.052, 8), redMat)
-      micCollar.position.set(0, 0.26, 0)
+      const micCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.08, 0.06, 8), redMat)
+      micCollar.position.set(0, 0.28, 0)
       radioMicGroup.add(micCollar)
-      const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), micGrilleMat)
+      const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.165, 10, 8), micGrilleMat)
       micHead.scale.set(1, 1.15, 1)
-      micHead.position.set(0, 0.4, 0)
+      micHead.position.set(0, 0.44, 0)
       radioMicGroup.add(micHead)
-      const micLed = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), ledMat)
-      micLed.position.set(0, 0.2, 0.06)
+      const micLed = new THREE.Mesh(new THREE.SphereGeometry(0.036, 6, 6), ledMat)
+      micLed.position.set(0, 0.22, 0.07)
       radioMicGroup.add(micLed)
-      const micAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.21, 5), chromeMat)
-      micAnt.position.set(0.08, 0.29, -0.02)
+      const micAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.24, 5), chromeMat)
+      micAnt.position.set(0.09, 0.31, -0.02)
       micAnt.rotation.z = -0.28
       radioMicGroup.add(micAnt)
-      const micAntTip = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), redMat)
-      micAntTip.position.set(0.11, 0.39, -0.02)
+      const micAntTip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), redMat)
+      micAntTip.position.set(0.13, 0.42, -0.02)
       radioMicGroup.add(micAntTip)
-      const waveRing1 = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.21, 10), waveMat1)
-      waveRing1.position.set(0, 0.58, 0)
+      const waveRing1 = new THREE.Mesh(new THREE.RingGeometry(0.19, 0.24, 12), waveMat1)
+      waveRing1.position.set(0, 0.64, 0)
       waveRing1.rotation.x = Math.PI / 2
       radioMicGroup.add(waveRing1)
-      const waveRing2 = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.28, 10), waveMat2)
-      waveRing2.position.set(0, 0.68, 0)
+      const waveRing2 = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.33, 12), waveMat2)
+      waveRing2.position.set(0, 0.76, 0)
       waveRing2.rotation.x = Math.PI / 2
       radioMicGroup.add(waveRing2)
 
-      // Gleaming Golden Saxophone
+      // Bold Gleaming Golden Saxophone
       const saxGroup = new THREE.Group()
-      saxGroup.position.set(0.04, 0.12, 0.3)
-      saxGroup.rotation.set(0.06, -0.26, -0.14)
+      saxGroup.position.set(0.09, 0.08, 0.36)
+      saxGroup.rotation.set(0.04, -0.18, -0.1)
       torsoGroup.add(saxGroup)
       const saxCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.07, 0.4, -0.14),
-        new THREE.Vector3(0.0, 0.36, -0.02),
-        new THREE.Vector3(0.04, 0.15, 0.04),
-        new THREE.Vector3(0.07, -0.11, 0.06),
-        new THREE.Vector3(0.15, -0.22, 0.07),
-        new THREE.Vector3(0.25, -0.11, 0.09),
-        new THREE.Vector3(0.29, 0.06, 0.1)
+        new THREE.Vector3(-0.08, 0.42, -0.12),
+        new THREE.Vector3(0.0, 0.38, -0.01),
+        new THREE.Vector3(0.05, 0.16, 0.05),
+        new THREE.Vector3(0.09, -0.12, 0.07),
+        new THREE.Vector3(0.18, -0.24, 0.08),
+        new THREE.Vector3(0.29, -0.12, 0.1),
+        new THREE.Vector3(0.34, 0.08, 0.11)
       ])
-      saxGroup.add(new THREE.Mesh(new THREE.TubeGeometry(saxCurve, 18, 0.05, 7, false), brassMat))
-      const saxMp = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.036, 0.1, 6), darkMat)
-      saxMp.position.set(-0.09, 0.41, -0.16)
+      saxGroup.add(new THREE.Mesh(new THREE.TubeGeometry(saxCurve, 20, 0.068, 8, false), brassMat))
+      const saxMp = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.042, 0.12, 6), darkMat)
+      saxMp.position.set(-0.1, 0.43, -0.14)
       saxMp.rotation.set(1.2, 0, 0.5)
       saxGroup.add(saxMp)
-      const saxBell = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.06, 0.17, 8), brassMat)
-      saxBell.position.set(0.31, 0.11, 0.11)
+      const saxBell = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.075, 0.22, 10), brassMat)
+      saxBell.position.set(0.36, 0.14, 0.12)
       saxBell.rotation.z = -0.22
       saxGroup.add(saxBell)
       const saxBellIn = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.118, 0.05, 0.04, 8),
+        new THREE.CylinderGeometry(0.155, 0.06, 0.045, 10),
         darkMat
       )
-      saxBellIn.position.set(0.33, 0.18, 0.11)
+      saxBellIn.position.set(0.38, 0.23, 0.12)
       saxBellIn.rotation.z = -0.22
       saxGroup.add(saxBellIn)
       for (let k = 0; k < 4; k++) {
-        const keyDot = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), eyeWhiteMat)
-        keyDot.position.set(0.04 + k * 0.008, 0.18 - k * 0.085, 0.1)
+        const keyDot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeWhiteMat)
+        keyDot.position.set(0.05 + k * 0.01, 0.19 - k * 0.09, 0.125)
         saxGroup.add(keyDot)
       }
 
@@ -590,7 +595,8 @@ export const Character3D: React.FC<Character3DProps> = ({
       let tingleScale = 0
       let webScale = 1
 
-      updateScene = (t, currentMode, micLvl, spkLvl, reduced) => {
+      updateScene = (t, dt, currentMode, micLvl, spkLvl, reduced) => {
+        const damp = (speed: number): number => 1 - Math.exp(-speed * dt)
         const groove = spkLvl * 0.65
         if (!reduced) {
           if (currentMode === 'speaking') {
@@ -600,11 +606,11 @@ export const Character3D: React.FC<Character3DProps> = ({
           } else if (currentMode === 'listening') {
             heroGroup.position.y = -0.06 + Math.sin(t * 2.2) * 0.035
             heroGroup.rotation.z = Math.sin(t * 1.3) * 0.03
-            heroGroup.rotation.y = lerp(heroGroup.rotation.y, -0.14, 0.09)
+            heroGroup.rotation.y = lerp(heroGroup.rotation.y, -0.14, damp(6))
           } else {
             heroGroup.position.y = -0.06 + Math.sin(t * 1.9) * 0.04
             heroGroup.rotation.z = Math.sin(t * 1.1) * 0.03
-            heroGroup.rotation.y = lerp(heroGroup.rotation.y, 0.05, 0.06)
+            heroGroup.rotation.y = lerp(heroGroup.rotation.y, 0.05, damp(5))
           }
         } else {
           heroGroup.position.y = -0.06
@@ -621,15 +627,15 @@ export const Character3D: React.FC<Character3DProps> = ({
               : currentMode === 'listening'
                 ? [1.08 + micLvl * 0.08, 1.08 + micLvl * 0.08]
                 : [1.0, 1.0]
-        leftEye.scale.y = lerp(leftEye.scale.y, targetEye[0], 0.28)
-        rightEye.scale.y = lerp(rightEye.scale.y, targetEye[1], 0.28)
+        leftEye.scale.y = lerp(leftEye.scale.y, targetEye[0], damp(16))
+        rightEye.scale.y = lerp(rightEye.scale.y, targetEye[1], damp(16))
 
         let hX = 0.05
         let hY = 0
         let hZ = 0
-        // Left arm reaches up & outward to grip web strand cleanly clear of head
+        // Left arm reaches up to grip web strand cleanly inside raised mitten
         let lShX = -0.12
-        let lShZ = -2.65
+        let lShZ = -2.55
         let lFA = 0.22
         let rShX = -0.35
         let rShZ = 0.26
@@ -640,26 +646,26 @@ export const Character3D: React.FC<Character3DProps> = ({
           hY = -0.14
           hZ = -0.07
           lShX = -0.12
-          lShZ = -2.65
+          lShZ = -2.55
           lFA = 0.22
-          rShX = -1.25 - micLvl * 0.16
-          rShZ = 0.15
-          rFA = -0.28
+          rShX = -0.82 - micLvl * 0.14
+          rShZ = 0.52
+          rFA = -0.35
         } else if (currentMode === 'speaking') {
           hX = -0.07 + (reduced ? 0 : Math.sin(t * 6.4) * 0.05)
           hY = -0.08
           hZ = reduced ? 0 : Math.sin(t * 3.2) * 0.065
-          lShX = -1.02
-          lShZ = 0.44
-          lFA = -0.88
-          rShX = -1.06
-          rShZ = -0.38
-          rFA = -0.85
+          lShX = -0.95
+          lShZ = 0.52
+          lFA = -0.82
+          rShX = -1.0
+          rShZ = -0.36
+          rFA = -0.82
         } else if (currentMode === 'thinking') {
           hX = 0.05
           hZ = 0.08
           lShX = -0.12
-          lShZ = -2.65
+          lShZ = -2.55
           lFA = 0.22
           rShX = -0.82
           rFA = -1.3
@@ -669,21 +675,24 @@ export const Character3D: React.FC<Character3DProps> = ({
           rFA = -0.82
         }
 
-        headPivot.rotation.x = lerp(headPivot.rotation.x, hX, 0.15)
-        headPivot.rotation.y = lerp(headPivot.rotation.y, hY, 0.15)
-        headPivot.rotation.z = lerp(headPivot.rotation.z, hZ, 0.15)
-        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, lShX, 0.15)
-        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, lShZ, 0.15)
-        leftArm.forearm.rotation.x = lerp(leftArm.forearm.rotation.x, lFA, 0.15)
-        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, rShX, 0.17)
-        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, rShZ, 0.17)
-        rightArm.forearm.rotation.x = lerp(rightArm.forearm.rotation.x, rFA, 0.17)
+        const jointAlpha = damp(10)
+        headPivot.rotation.x = lerp(headPivot.rotation.x, hX, jointAlpha)
+        headPivot.rotation.y = lerp(headPivot.rotation.y, hY, jointAlpha)
+        headPivot.rotation.z = lerp(headPivot.rotation.z, hZ, jointAlpha)
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, lShX, jointAlpha)
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, lShZ, jointAlpha)
+        leftArm.forearm.rotation.x = lerp(leftArm.forearm.rotation.x, lFA, jointAlpha)
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, rShX, jointAlpha)
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, rShZ, jointAlpha)
+        rightArm.forearm.rotation.x = lerp(rightArm.forearm.rotation.x, rFA, jointAlpha)
 
-        webScale = lerp(webScale, currentMode === 'speaking' ? 0 : 1, 0.2)
+        const propAlpha = damp(15)
+        webScale = lerp(webScale, currentMode === 'speaking' ? 0 : 1, propAlpha)
         webStrand.visible = webScale > 0.03
         webStrand.scale.set(1, Math.max(0.001, webScale), 1)
+        webStrand.position.y = 1.52 + (1 - webScale) * 1.15
 
-        micScale = lerp(micScale, currentMode === 'listening' ? 1 : 0, 0.22)
+        micScale = lerp(micScale, currentMode === 'listening' ? 1.32 : 0, propAlpha)
         radioMicGroup.visible = micScale > 0.03
         radioMicGroup.scale.setScalar(Math.max(0.001, micScale))
         if (radioMicGroup.visible) {
@@ -695,11 +704,11 @@ export const Character3D: React.FC<Character3DProps> = ({
           ledMat.color.setHex(Math.sin(t * 8) > 0 ? 0xf43f5e : 0x38bdf8)
         }
 
-        saxScale = lerp(saxScale, currentMode === 'speaking' ? 1 : 0, 0.22)
+        saxScale = lerp(saxScale, currentMode === 'speaking' ? 1.12 : 0, propAlpha)
         saxGroup.visible = saxScale > 0.03
         saxGroup.scale.setScalar(Math.max(0.001, saxScale * (1 + groove * 0.12)))
         if (saxGroup.visible && !reduced) {
-          saxGroup.rotation.z = -0.14 + Math.sin(t * 6.4) * (0.055 + groove * 0.05)
+          saxGroup.rotation.z = -0.1 + Math.sin(t * 6.4) * (0.055 + groove * 0.05)
         }
 
         for (const item of noteSprites) {
@@ -939,7 +948,8 @@ export const Character3D: React.FC<Character3DProps> = ({
       let haloScale = 0
       let magicScale = 0
 
-      updateScene = (t, currentMode, micLvl, spkLvl, reduced) => {
+      updateScene = (t, dt, currentMode, micLvl, spkLvl, reduced) => {
+        const damp = (speed: number): number => 1 - Math.exp(-speed * dt)
         if (!reduced) {
           doomRoot.position.y = Math.sin(t * 1.8) * 0.04
           const speakBillow = currentMode === 'speaking' ? spkLvl * 0.12 : 0
@@ -978,14 +988,16 @@ export const Character3D: React.FC<Character3DProps> = ({
           lFA = -0.8
         }
 
-        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, lShX, 0.15)
-        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, lShZ, 0.15)
-        leftArm.forearm.rotation.x = lerp(leftArm.forearm.rotation.x, lFA, 0.15)
-        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, rShX, 0.16)
-        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, rShZ, 0.16)
-        rightArm.forearm.rotation.x = lerp(rightArm.forearm.rotation.x, rFA, 0.16)
+        const doomAlpha = damp(10)
+        const doomPropAlpha = damp(14)
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, lShX, doomAlpha)
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, lShZ, doomAlpha)
+        leftArm.forearm.rotation.x = lerp(leftArm.forearm.rotation.x, lFA, doomAlpha)
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, rShX, doomAlpha)
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, rShZ, doomAlpha)
+        rightArm.forearm.rotation.x = lerp(rightArm.forearm.rotation.x, rFA, doomAlpha)
 
-        scryScale = lerp(scryScale, currentMode === 'listening' ? 1 : 0, 0.2)
+        scryScale = lerp(scryScale, currentMode === 'listening' ? 1 : 0, doomPropAlpha)
         scryOrbGroup.visible = scryScale > 0.03
         scryOrbGroup.scale.setScalar(Math.max(0.001, scryScale * (1 + micLvl * 0.45)))
         if (scryOrbGroup.visible && !reduced) {
@@ -993,14 +1005,14 @@ export const Character3D: React.FC<Character3DProps> = ({
           scryRing.rotation.y = t * 3.1
         }
 
-        haloScale = lerp(haloScale, currentMode === 'thinking' ? 1 : 0, 0.2)
+        haloScale = lerp(haloScale, currentMode === 'thinking' ? 1 : 0, doomPropAlpha)
         runeHalo.visible = haloScale > 0.03
         runeHalo.scale.setScalar(Math.max(0.001, haloScale))
         if (runeHalo.visible && !reduced) {
           runeHalo.rotation.z = t * 1.8
         }
 
-        magicScale = lerp(magicScale, currentMode === 'speaking' ? 1 : 0, 0.24)
+        magicScale = lerp(magicScale, currentMode === 'speaking' ? 1 : 0, doomPropAlpha)
         magicGroup.visible = magicScale > 0.03
         bolts.forEach((b, idx) => {
           const side = idx % 2 === 0 ? -1 : 1
@@ -1071,7 +1083,7 @@ export const Character3D: React.FC<Character3DProps> = ({
         nodes.push(n)
       }
 
-      updateScene = (t, currentMode, micLvl, spkLvl, reduced) => {
+      updateScene = (t, _dt, currentMode, micLvl, spkLvl, reduced) => {
         const pulse =
           currentMode === 'speaking'
             ? 1 + spkLvl * 0.35
@@ -1193,7 +1205,8 @@ export const Character3D: React.FC<Character3DProps> = ({
       root.add(holoOrb)
 
       let orbScale = 0
-      updateScene = (t, currentMode, micLvl, spkLvl, reduced) => {
+      updateScene = (t, dt, currentMode, micLvl, spkLvl, reduced) => {
+        const damp = (speed: number): number => 1 - Math.exp(-speed * dt)
         const blink = !reduced && t % 3.6 > 3.44 && currentMode === 'idle'
         const targetTex =
           currentMode === 'listening'
@@ -1224,10 +1237,11 @@ export const Character3D: React.FC<Character3DProps> = ({
             : -0.18 - (reduced ? 0 : Math.sin(t * 3) * 0.04)
         const targetRArmX = currentMode === 'listening' ? -0.9 : 0
 
-        headPivot.rotation.z = lerp(headPivot.rotation.z, targetHeadZ, 0.16)
-        leftArm.position.y = lerp(leftArm.position.y, targetLArmY, 0.18)
-        rightArm.position.y = lerp(rightArm.position.y, targetRArmY, 0.18)
-        rightArm.rotation.x = lerp(rightArm.rotation.x, targetRArmX, 0.18)
+        const novaAlpha = damp(12)
+        headPivot.rotation.z = lerp(headPivot.rotation.z, targetHeadZ, novaAlpha)
+        leftArm.position.y = lerp(leftArm.position.y, targetLArmY, novaAlpha)
+        rightArm.position.y = lerp(rightArm.position.y, targetRArmY, novaAlpha)
+        rightArm.rotation.x = lerp(rightArm.rotation.x, targetRArmX, novaAlpha)
 
         if (!reduced) {
           root.position.y =
@@ -1238,7 +1252,7 @@ export const Character3D: React.FC<Character3DProps> = ({
         }
 
         const showOrb = currentMode === 'listening' || currentMode === 'speaking'
-        orbScale = lerp(orbScale, showOrb ? 1 : 0, 0.22)
+        orbScale = lerp(orbScale, showOrb ? 1 : 0, damp(15))
         holoOrb.visible = orbScale > 0.03
         const lvl = currentMode === 'listening' ? micLvl : spkLvl
         holoOrb.scale.setScalar(Math.max(0.001, orbScale * (1 + lvl * 0.55)))
@@ -1250,9 +1264,13 @@ export const Character3D: React.FC<Character3DProps> = ({
 
     const animate = (): void => {
       rafId = requestAnimationFrame(animate)
-      const t = (performance.now() - startTime) * 0.001
+      const now = performance.now()
+      const dt = Math.min(0.1, Math.max(0.001, (now - lastTime) * 0.001))
+      lastTime = now
+      const t = (now - startTime) * 0.001
       updateScene(
         t,
+        dt,
         modeRef.current,
         audioLevelRef.current,
         speakingLevelRef.current,
