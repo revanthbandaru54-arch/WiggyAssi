@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+
+body.mode-dashboard {
+  background-color: #080b12;
+  color: #e2e8f0;
+  overflow: hidden;
+}
+
+html.mode-widget,
+body.mode-widget,
+body.mode-widget #root {
+  background: transparent !important;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Clean HUD glass surface */
+.hud-panel {
+  background: rgba(15, 20, 31, 0.88);
+  backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+}
+
+.hud-panel-solid {
+  background: #0f141f;
+  border: 1px solid rgba(56, 189, 248, 0.16);
+}
+
+/* Subtle obsidian scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.18);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.34);
+}

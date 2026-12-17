@@ -1,0 +1,16 @@
+appId: com.wiggyassi.desktop
+productName: WiggyAssi
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+  - '!node_modules/**/*'
+asar: true
+win:
+  target:
+    - portable
+  signAndEditExecutable: false
+portable:
+  artifactName: WiggyAssi.exe

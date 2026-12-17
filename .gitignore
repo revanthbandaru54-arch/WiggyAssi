@@ -1,0 +1,14 @@
+node_modules/
+out/
+dist/
+logs/
+*.log
+npm-debug.log*
+*.tsbuildinfo
+.env
+.env.*
+.DS_Store
+Thumbs.db
+resources/piper/
+resources/voices/
+gemini-code-*.txt

@@ -1,0 +1,387 @@
+import React, { useEffect, useState } from 'react'
+import {
+  Keyboard,
+  Lock,
+  Mic,
+  Move,
+  Power,
+  RotateCcw,
+  Sliders,
+  Sparkles,
+  Unlock,
+  Volume2
+} from 'lucide-react'
+import { AnimationIntensity, PublicConfig, WidgetRuntimeState } from '@shared/types'
+
+interface AppearanceViewProps {
+  config: PublicConfig
+  widgetState: WidgetRuntimeState
+  onSaved: (config: PublicConfig) => void
+}
+
+function keyEventToAccelerator(e: React.KeyboardEvent): string | null {
+  const modifiers: string[] = []
+  if (e.ctrlKey) modifiers.push('Control')
+  if (e.altKey) modifiers.push('Alt')
+  if (e.shiftKey) modifiers.push('Shift')
+  if (e.metaKey) modifiers.push('Super')
+
+  const key = e.key
+  if (['Control', 'Alt', 'Shift', 'Meta'].includes(key)) return null
+  if (modifiers.length === 0) return null
+
+  const normalizedKey =
+    key === ' '
+      ? 'Space'
+      : key.length === 1
+        ? key.toUpperCase()
+        : key.startsWith('Arrow')
+          ? key.replace('Arrow', '')
+          : key
+
+  return [...modifiers, normalizedKey].join('+')
+}
+
+export const AppearanceView: React.FC<AppearanceViewProps> = ({
+  config,
+  widgetState,
+  onSaved
+}) => {
+  const [hotkey, setHotkey] = useState(config.hotkeys.summonWidget)
+  const [capturingHotkey, setCapturingHotkey] = useState(false)
+  const [hotkeyMessage, setHotkeyMessage] = useState<{ ok: boolean; text: string } | null>(null)
+
+  useEffect(() => {
+    setHotkey(config.hotkeys.summonWidget)
+  }, [config.hotkeys.summonWidget])
+
+  const updateAppearance = async (
+    patch: Partial<PublicConfig['appearance']>
+  ): Promise<void> => {
+    const res = await window.jarvisAPI.config.update({ appearance: patch })
+    onSaved(res.config)
+  }
+
+  const applyHotkey = async (nextAccelerator: string): Promise<void> => {
+    setHotkeyMessage(null)
+    const res = await window.jarvisAPI.config.update({
+      hotkeys: { summonWidget: nextAccelerator }
+    })
+    onSaved(res.config)
+    if (res.hotkeyError) {
+      setHotkeyMessage({ ok: false, text: res.hotkeyError })
+    } else {
+      setHotkeyMessage({ ok: true, text: `Global shortcut active: ${res.config.hotkeys.summonWidget}` })
+    }
+  }
+
+  const handleHotkeyKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
+    if (!capturingHotkey) return
+    e.preventDefault()
+    e.stopPropagation()
+    const combo = keyEventToAccelerator(e)
+    if (!combo) return
+    setHotkey(combo)
+    setCapturingHotkey(false)
+    void applyHotkey(combo)
+  }
+
+  return (
+    <div className="h-full overflow-y-auto p-6">
+      <div className="mx-auto max-w-3xl space-y-6">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-100">Hotkeys &amp; Appearance</h2>
+          <p className="text-xs text-slate-400">
+            Configure global summon shortcuts, Spider-Man drop motion, opacity, and widget
+            positioning lock.
+          </p>
+        </div>
+
+        {/* Global Hotkey */}
+        <section className="hud-panel-solid rounded-2xl p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Keyboard className="h-4 w-4 text-sky-400" />
+            <h3 className="text-sm font-semibold text-slate-100">Global Summon Hotkey</h3>
+          </div>
+          <p className="text-xs text-slate-400">
+            Click the box below and press your desired modifier + key combination (for example{' '}
+            <code className="font-mono text-sky-300">Alt+Space</code> or{' '}
+            <code className="font-mono text-sky-300">Control+Shift+J</code>).
+          </p>
+          <div className="flex items-center gap-3">
+            <input
+              type="text"
+              readOnly
+              value={capturingHotkey ? 'Press key combination…' : hotkey}
+              onFocus={() => setCapturingHotkey(true)}
+              onBlur={() => setCapturingHotkey(false)}
+              onKeyDown={handleHotkeyKeyDown}
+              className={`w-64 cursor-pointer rounded-xl border px-3.5 py-2 font-mono text-xs outline-none transition ${
+                capturingHotkey
+                  ? 'border-sky-400 bg-sky-400/15 text-sky-200'
+                  : 'border-sky-400/20 bg-[#080B12] text-slate-100'
+              }`}
+            />
+            <button
+              type="button"
+              onClick={() => void applyHotkey('Alt+Space')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-300 hover:border-sky-400/45 hover:text-sky-200"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset to Alt+Space</span>
+            </button>
+          </div>
+          {hotkeyMessage && (
+            <div
+              className={`text-xs ${hotkeyMessage.ok ? 'text-emerald-300' : 'text-amber-300'}`}
+            >
+              {hotkeyMessage.text}
+            </div>
+          )}
+        </section>
+
+        {/* Widget Position Lock / Unlock */}
+        <section className="hud-panel-solid rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Move className="h-4 w-4 text-sky-400" />
+              <div>
+                <h3 className="text-sm font-semibold text-slate-100">
+                  Widget Position Lock
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Unlock to drag the overlay anywhere on screen; lock to prevent accidental moves.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void window.jarvisAPI.widget.setLocked(!widgetState.locked)}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition ${
+                widgetState.locked
+                  ? 'border-sky-400/25 bg-[#080B12] text-slate-200 hover:border-sky-400/45'
+                  : 'border-sky-400/60 bg-sky-400/15 text-sky-200'
+              }`}
+            >
+              {widgetState.locked ? (
+                <>
+                  <Lock className="h-3.5 w-3.5 text-sky-400" />
+                  <span>Locked (Click to Unlock)</span>
+                </>
+              ) : (
+                <>
+                  <Unlock className="h-3.5 w-3.5 text-sky-300" />
+                  <span>Unlocked · Movable</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-sky-400/10 bg-[#080B12] px-4 py-2.5 text-xs">
+            <span className="font-mono text-slate-400">
+              {widgetState.position
+                ? `Custom anchor: X ${widgetState.position.x}px, Y ${widgetState.position.y}px`
+                : 'Anchored to primary display top-right workArea'}
+            </span>
+            <button
+              type="button"
+              disabled={!widgetState.hasCustomPosition}
+              onClick={() => void window.jarvisAPI.widget.resetPosition()}
+              className="inline-flex items-center gap-1.5 text-sky-300 hover:underline disabled:opacity-40 disabled:no-underline"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Snap Back to Top-Right</span>
+            </button>
+          </div>
+        </section>
+
+        {/* Animation & Visuals */}
+        <section className="hud-panel-solid rounded-2xl p-5 space-y-5">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-sky-400" />
+            <h3 className="text-sm font-semibold text-slate-100">
+              Animation &amp; Overlay Tuning
+            </h3>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-xs text-slate-400">
+              Spider-Man Drop Animation Intensity
+            </label>
+            <div className="grid grid-cols-3 gap-2.5">
+              {(
+                [
+                  { id: 'full', label: 'Full Swing', desc: 'Spring overshoot & tilt' },
+                  { id: 'subtle', label: 'Subtle', desc: 'Gentle compact drop' },
+                  { id: 'reduced', label: 'Reduced Motion', desc: 'Clean opacity fade' }
+                ] as Array<{ id: AnimationIntensity; label: string; desc: string }>
+              ).map((opt) => {
+                const selected = config.appearance.animationIntensity === opt.id
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => void updateAppearance({ animationIntensity: opt.id })}
+                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                      selected
+                        ? 'border-sky-400/60 bg-sky-400/15 text-sky-100'
+                        : 'border-sky-400/15 bg-[#080B12] text-slate-300 hover:border-sky-400/35'
+                    }`}
+                  >
+                    <div className="text-xs font-medium">{opt.label}</div>
+                    <div className="text-[11px] text-slate-400">{opt.desc}</div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div>
+              <div className="mb-1.5 flex items-center justify-between text-xs text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <Sliders className="h-3.5 w-3.5 text-sky-400" />
+                  Widget Glass Opacity
+                </span>
+                <span className="font-mono text-sky-300">
+                  {Math.round(config.appearance.widgetOpacity * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.65}
+                max={1}
+                step={0.02}
+                value={config.appearance.widgetOpacity}
+                onChange={(e) =>
+                  void updateAppearance({ widgetOpacity: Number(e.target.value) })
+                }
+                className="w-full accent-sky-400"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs text-slate-400">
+                Inactivity Auto-Hide Timeout
+              </label>
+              <select
+                value={config.appearance.autoHideSeconds}
+                onChange={(e) =>
+                  void updateAppearance({ autoHideSeconds: Number(e.target.value) })
+                }
+                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400/50"
+              >
+                <option value={0}>Disabled (manual / blur only)</option>
+                <option value={10}>10 seconds</option>
+                <option value={20}>20 seconds (Default)</option>
+                <option value={30}>30 seconds</option>
+                <option value={60}>60 seconds</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        {/* Siri Voice-First Behavior */}
+        <section className="hud-panel-solid rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="rounded-xl bg-sky-400/10 p-2 text-sky-400">
+                <Mic className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="text-sm font-semibold text-slate-100">
+                  Auto-Listen When Summoned (Siri Voice-First)
+                </div>
+                <div className="text-xs text-slate-400">
+                  Spider-Man immediately points out his radio mic and auto-sends when you pause.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                void updateAppearance({
+                  autoListenOnSummon: !config.appearance.autoListenOnSummon
+                })
+              }
+              className={`relative h-6 w-11 rounded-full transition ${
+                config.appearance.autoListenOnSummon ? 'bg-sky-400' : 'bg-slate-700'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+                  config.appearance.autoListenOnSummon ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-sky-400/10 pt-4">
+            <div className="flex items-center gap-3">
+              <div className="rounded-xl bg-sky-400/10 p-2 text-sky-400">
+                <Volume2 className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="text-sm font-semibold text-slate-100">
+                  Speak Replies Aloud (Saxophone Mode)
+                </div>
+                <div className="text-xs text-slate-400">
+                  Reads responses aloud via Windows speech while Spider-Man plays the saxophone.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                void updateAppearance({ speakReplies: !config.appearance.speakReplies })
+              }
+              className={`relative h-6 w-11 rounded-full transition ${
+                config.appearance.speakReplies ? 'bg-sky-400' : 'bg-slate-700'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+                  config.appearance.speakReplies ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+        </section>
+
+        {/* Windows Startup */}
+        <section className="hud-panel-solid flex items-center justify-between rounded-2xl p-5">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-sky-400/10 p-2 text-sky-400">
+              <Power className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-sm font-semibold text-slate-100">
+                Launch Silently at Windows Login
+              </div>
+              <div className="text-xs text-slate-400">
+                Starts directly in the System Tray so {config.hotkeys.summonWidget} is ready
+                immediately after sign-in.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              void updateAppearance({ launchAtLogin: !config.appearance.launchAtLogin })
+            }
+            className={`relative h-6 w-11 rounded-full transition ${
+              config.appearance.launchAtLogin ? 'bg-sky-400' : 'bg-slate-700'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+                config.appearance.launchAtLogin ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </section>
+      </div>
+    </div>
+  )
+}

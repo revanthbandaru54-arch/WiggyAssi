@@ -1,0 +1,422 @@
+import fs from 'fs'
+import path from 'path'
+import { app, safeStorage } from 'electron'
+import {
+  AppConfig,
+  ConfigUpdatePatch,
+  DEFAULT_SYSTEM_PROMPT,
+  GEMINI_PRESET_MODELS,
+  ProviderType,
+  PublicConfig
+} from '@shared/types'
+
+const ENC_PREFIX = 'enc:'
+
+export function createDefaultConfig(): AppConfig {
+  return {
+    activeProvider: 'gemini',
+    systemPrompt: DEFAULT_SYSTEM_PROMPT,
+    gemini: {
+      apiKey: '',
+      model: 'gemini-4-hydrogen',
+      customModel: '',
+      availableModels: GEMINI_PRESET_MODELS.map((m) => m.id)
+    },
+    ollama: {
+      baseUrl: 'http://localhost:11434',
+      model: 'llama3.2',
+      availableModels: []
+    },
+    custom: {
+      baseUrl: 'http://localhost:1234/v1',
+      apiKey: '',
+      model: '',
+      availableModels: []
+    },
+    hotkeys: {
+      summonWidget: 'Alt+Space'
+    },
+    appearance: {
+      autoHideSeconds: 20,
+      animationIntensity: 'full',
+      widgetOpacity: 0.94,
+      launchAtLogin: false,
+      widgetLocked: true,
+      widgetPosition: null,
+      autoListenOnSummon: true,
+      speakReplies: true,
+      activeCharacter: 'spidey',
+      useCharacterPersona: true,
+      customCharacters: [],
+      characterVoiceOverrides: {}
+    }
+  }
+}
+
+export function maskApiKey(key: string): string {
+  const trimmed = key.trim()
+  if (!trimmed) return ''
+  if (trimmed.length <= 8) return '••••••••'
+  return `${trimmed.slice(0, 4)}••••${trimmed.slice(-4)}`
+}
+
+export function getEffectiveModel(config: AppConfig, provider?: ProviderType): string {
+  const target = provider ?? config.activeProvider
+  if (target === 'gemini') {
+    return config.gemini.customModel.trim() || config.gemini.model.trim() || 'gemini-4-hydrogen'
+  }
+  if (target === 'ollama') {
+    return config.ollama.model.trim()
+  }
+  return config.custom.model.trim()
+}
+
+function encryptSecret(plain: string): string {
+  const trimmed = plain.trim()
+  if (!trimmed) return ''
+  try {
+    if (safeStorage.isEncryptionAvailable()) {
+      const buf = safeStorage.encryptString(trimmed)
+      return `${ENC_PREFIX}${buf.toString('base64')}`
+    }
+  } catch {
+    // Fallback to plain persistence when OS key encryption fails
+  }
+  return trimmed
+}
+
+function decryptSecret(stored: unknown): string {
+  if (typeof stored !== 'string' || !stored) return ''
+  if (stored.startsWith(ENC_PREFIX)) {
+    try {
+      if (safeStorage.isEncryptionAvailable()) {
+        const buf = Buffer.from(stored.slice(ENC_PREFIX.length), 'base64')
+        return safeStorage.decryptString(buf)
+      }
+    } catch {
+      return ''
+    }
+  }
+  return stored
+}
+
+export class ConfigStore {
+  private readonly filePath: string
+  private config: AppConfig
+
+  constructor() {
+    this.filePath = path.join(app.getPath('userData'), 'config.json')
+    this.config = this.load()
+  }
+
+  public isEncryptionAvailable(): boolean {
+    try {
+      return safeStorage.isEncryptionAvailable()
+    } catch {
+      return false
+    }
+  }
+
+  public getConfig(): AppConfig {
+    return structuredClone(this.config)
+  }
+
+  public getPublicConfig(): PublicConfig {
+    const c = this.config
+    return {
+      activeProvider: c.activeProvider,
+      systemPrompt: c.systemPrompt,
+      encryptionAvailable: this.isEncryptionAvailable(),
+      gemini: {
+        hasApiKey: c.gemini.apiKey.trim().length > 0,
+        apiKeyPreview: maskApiKey(c.gemini.apiKey),
+        model: c.gemini.model,
+        customModel: c.gemini.customModel,
+        availableModels: [...c.gemini.availableModels]
+      },
+      ollama: {
+        baseUrl: c.ollama.baseUrl,
+        model: c.ollama.model,
+        availableModels: [...c.ollama.availableModels]
+      },
+      custom: {
+        baseUrl: c.custom.baseUrl,
+        hasApiKey: c.custom.apiKey.trim().length > 0,
+        apiKeyPreview: maskApiKey(c.custom.apiKey),
+        model: c.custom.model,
+        availableModels: [...c.custom.availableModels]
+      },
+      hotkeys: { ...c.hotkeys },
+      appearance: {
+        ...c.appearance,
+        widgetPosition: c.appearance.widgetPosition ? { ...c.appearance.widgetPosition } : null,
+        customCharacters: structuredClone(c.appearance.customCharacters),
+        characterVoiceOverrides: structuredClone(c.appearance.characterVoiceOverrides)
+      }
+    }
+  }
+
+  public applyPatch(target: AppConfig, patch: ConfigUpdatePatch): AppConfig {
+    const next = structuredClone(target)
+
+    if (patch.activeProvider) {
+      next.activeProvider = patch.activeProvider
+    }
+    if (typeof patch.systemPrompt === 'string') {
+      next.systemPrompt = patch.systemPrompt
+    }
+    if (patch.gemini) {
+      if (typeof patch.gemini.apiKey === 'string') {
+        next.gemini.apiKey = patch.gemini.apiKey.trim()
+      }
+      if (typeof patch.gemini.model === 'string') {
+        next.gemini.model = patch.gemini.model.trim()
+      }
+      if (typeof patch.gemini.customModel === 'string') {
+        next.gemini.customModel = patch.gemini.customModel.trim()
+      }
+      if (Array.isArray(patch.gemini.availableModels)) {
+        next.gemini.availableModels = [...patch.gemini.availableModels]
+      }
+    }
+    if (patch.ollama) {
+      if (typeof patch.ollama.baseUrl === 'string') {
+        next.ollama.baseUrl = patch.ollama.baseUrl.trim() || 'http://localhost:11434'
+      }
+      if (typeof patch.ollama.model === 'string') {
+        next.ollama.model = patch.ollama.model.trim()
+      }
+      if (Array.isArray(patch.ollama.availableModels)) {
+        next.ollama.availableModels = [...patch.ollama.availableModels]
+      }
+    }
+    if (patch.custom) {
+      if (typeof patch.custom.baseUrl === 'string') {
+        next.custom.baseUrl = patch.custom.baseUrl.trim()
+      }
+      if (typeof patch.custom.apiKey === 'string') {
+        next.custom.apiKey = patch.custom.apiKey.trim()
+      }
+      if (typeof patch.custom.model === 'string') {
+        next.custom.model = patch.custom.model.trim()
+      }
+      if (Array.isArray(patch.custom.availableModels)) {
+        next.custom.availableModels = [...patch.custom.availableModels]
+      }
+    }
+    if (patch.hotkeys) {
+      if (typeof patch.hotkeys.summonWidget === 'string' && patch.hotkeys.summonWidget.trim()) {
+        next.hotkeys.summonWidget = patch.hotkeys.summonWidget.trim()
+      }
+    }
+    if (patch.appearance) {
+      if (typeof patch.appearance.autoHideSeconds === 'number') {
+        next.appearance.autoHideSeconds = Math.max(0, Math.min(300, patch.appearance.autoHideSeconds))
+      }
+      if (patch.appearance.animationIntensity) {
+        next.appearance.animationIntensity = patch.appearance.animationIntensity
+      }
+      if (typeof patch.appearance.widgetOpacity === 'number') {
+        next.appearance.widgetOpacity = Math.max(0.55, Math.min(1, patch.appearance.widgetOpacity))
+      }
+      if (typeof patch.appearance.launchAtLogin === 'boolean') {
+        next.appearance.launchAtLogin = patch.appearance.launchAtLogin
+      }
+      if (typeof patch.appearance.widgetLocked === 'boolean') {
+        next.appearance.widgetLocked = patch.appearance.widgetLocked
+      }
+      if (typeof patch.appearance.autoListenOnSummon === 'boolean') {
+        next.appearance.autoListenOnSummon = patch.appearance.autoListenOnSummon
+      }
+      if (typeof patch.appearance.speakReplies === 'boolean') {
+        next.appearance.speakReplies = patch.appearance.speakReplies
+      }
+      if (typeof patch.appearance.activeCharacter === 'string' && patch.appearance.activeCharacter.trim()) {
+        next.appearance.activeCharacter = patch.appearance.activeCharacter.trim()
+      }
+      if (typeof patch.appearance.useCharacterPersona === 'boolean') {
+        next.appearance.useCharacterPersona = patch.appearance.useCharacterPersona
+      }
+      if (Array.isArray(patch.appearance.customCharacters)) {
+        next.appearance.customCharacters = structuredClone(patch.appearance.customCharacters)
+      }
+      if (patch.appearance.characterVoiceOverrides && typeof patch.appearance.characterVoiceOverrides === 'object') {
+        next.appearance.characterVoiceOverrides = {
+          ...next.appearance.characterVoiceOverrides,
+          ...structuredClone(patch.appearance.characterVoiceOverrides)
+        }
+      }
+      if (patch.appearance.widgetPosition !== undefined) {
+        next.appearance.widgetPosition = patch.appearance.widgetPosition
+          ? {
+              x: Math.round(patch.appearance.widgetPosition.x),
+              y: Math.round(patch.appearance.widgetPosition.y)
+            }
+          : null
+      }
+    }
+
+    return next
+  }
+
+  public update(patch: ConfigUpdatePatch): PublicConfig {
+    const prevLogin = this.config.appearance.launchAtLogin
+    this.config = this.applyPatch(this.config, patch)
+    this.save()
+
+    if (prevLogin !== this.config.appearance.launchAtLogin) {
+      this.syncLoginSetting(this.config.appearance.launchAtLogin)
+    }
+
+    return this.getPublicConfig()
+  }
+
+  public syncLoginSetting(openAtLogin: boolean): void {
+    try {
+      app.setLoginItemSettings({ openAtLogin, args: ['--hidden'] })
+    } catch {
+      // Ignore in unsupported dev contexts
+    }
+  }
+
+  private load(): AppConfig {
+    const defaults = createDefaultConfig()
+    try {
+      if (!fs.existsSync(this.filePath)) {
+        return defaults
+      }
+      const raw = JSON.parse(fs.readFileSync(this.filePath, 'utf-8')) as Record<string, unknown>
+      const geminiRaw = (raw.gemini as Record<string, unknown> | undefined) ?? {}
+      const ollamaRaw = (raw.ollama as Record<string, unknown> | undefined) ?? {}
+      const customRaw = (raw.custom as Record<string, unknown> | undefined) ?? {}
+      const hotkeysRaw = (raw.hotkeys as Record<string, unknown> | undefined) ?? {}
+      const appearanceRaw = (raw.appearance as Record<string, unknown> | undefined) ?? {}
+
+      const merged = this.applyPatch(defaults, {
+        activeProvider:
+          raw.activeProvider === 'gemini' ||
+          raw.activeProvider === 'ollama' ||
+          raw.activeProvider === 'custom'
+            ? raw.activeProvider
+            : defaults.activeProvider,
+        systemPrompt:
+          typeof raw.systemPrompt === 'string' ? raw.systemPrompt : defaults.systemPrompt,
+        gemini: {
+          apiKey: decryptSecret(geminiRaw.apiKey),
+          model: typeof geminiRaw.model === 'string' ? geminiRaw.model : defaults.gemini.model,
+          customModel:
+            typeof geminiRaw.customModel === 'string'
+              ? geminiRaw.customModel
+              : defaults.gemini.customModel,
+          availableModels: Array.isArray(geminiRaw.availableModels)
+            ? (geminiRaw.availableModels.filter((x) => typeof x === 'string') as string[])
+            : defaults.gemini.availableModels
+        },
+        ollama: {
+          baseUrl:
+            typeof ollamaRaw.baseUrl === 'string' ? ollamaRaw.baseUrl : defaults.ollama.baseUrl,
+          model: typeof ollamaRaw.model === 'string' ? ollamaRaw.model : defaults.ollama.model,
+          availableModels: Array.isArray(ollamaRaw.availableModels)
+            ? (ollamaRaw.availableModels.filter((x) => typeof x === 'string') as string[])
+            : defaults.ollama.availableModels
+        },
+        custom: {
+          baseUrl:
+            typeof customRaw.baseUrl === 'string' ? customRaw.baseUrl : defaults.custom.baseUrl,
+          apiKey: decryptSecret(customRaw.apiKey),
+          model: typeof customRaw.model === 'string' ? customRaw.model : defaults.custom.model,
+          availableModels: Array.isArray(customRaw.availableModels)
+            ? (customRaw.availableModels.filter((x) => typeof x === 'string') as string[])
+            : defaults.custom.availableModels
+        },
+        hotkeys: {
+          summonWidget:
+            typeof hotkeysRaw.summonWidget === 'string'
+              ? hotkeysRaw.summonWidget
+              : defaults.hotkeys.summonWidget
+        },
+        appearance: {
+          autoHideSeconds:
+            typeof appearanceRaw.autoHideSeconds === 'number'
+              ? appearanceRaw.autoHideSeconds
+              : defaults.appearance.autoHideSeconds,
+          animationIntensity:
+            appearanceRaw.animationIntensity === 'full' ||
+            appearanceRaw.animationIntensity === 'subtle' ||
+            appearanceRaw.animationIntensity === 'reduced'
+              ? appearanceRaw.animationIntensity
+              : defaults.appearance.animationIntensity,
+          widgetOpacity:
+            typeof appearanceRaw.widgetOpacity === 'number'
+              ? appearanceRaw.widgetOpacity
+              : defaults.appearance.widgetOpacity,
+          launchAtLogin:
+            typeof appearanceRaw.launchAtLogin === 'boolean'
+              ? appearanceRaw.launchAtLogin
+              : defaults.appearance.launchAtLogin,
+          widgetLocked:
+            typeof appearanceRaw.widgetLocked === 'boolean'
+              ? appearanceRaw.widgetLocked
+              : defaults.appearance.widgetLocked,
+          widgetPosition:
+            appearanceRaw.widgetPosition &&
+            typeof (appearanceRaw.widgetPosition as Record<string, unknown>).x === 'number' &&
+            typeof (appearanceRaw.widgetPosition as Record<string, unknown>).y === 'number'
+              ? {
+                  x: (appearanceRaw.widgetPosition as { x: number }).x,
+                  y: (appearanceRaw.widgetPosition as { y: number }).y
+                }
+              : null,
+          autoListenOnSummon:
+            typeof appearanceRaw.autoListenOnSummon === 'boolean'
+              ? appearanceRaw.autoListenOnSummon
+              : defaults.appearance.autoListenOnSummon,
+          speakReplies:
+            typeof appearanceRaw.speakReplies === 'boolean'
+              ? appearanceRaw.speakReplies
+              : defaults.appearance.speakReplies,
+          activeCharacter:
+            typeof appearanceRaw.activeCharacter === 'string' &&
+            appearanceRaw.activeCharacter.trim()
+              ? appearanceRaw.activeCharacter.trim()
+              : defaults.appearance.activeCharacter,
+          useCharacterPersona:
+            typeof appearanceRaw.useCharacterPersona === 'boolean'
+              ? appearanceRaw.useCharacterPersona
+              : defaults.appearance.useCharacterPersona,
+          customCharacters: Array.isArray(appearanceRaw.customCharacters)
+            ? (appearanceRaw.customCharacters as AppConfig['appearance']['customCharacters'])
+            : defaults.appearance.customCharacters,
+          characterVoiceOverrides:
+            appearanceRaw.characterVoiceOverrides &&
+            typeof appearanceRaw.characterVoiceOverrides === 'object'
+              ? (appearanceRaw.characterVoiceOverrides as AppConfig['appearance']['characterVoiceOverrides'])
+              : defaults.appearance.characterVoiceOverrides
+        }
+      })
+
+      return merged
+    } catch {
+      return defaults
+    }
+  }
+
+  private save(): void {
+    const dir = path.dirname(this.filePath)
+    fs.mkdirSync(dir, { recursive: true })
+    const serialized: AppConfig = {
+      ...this.config,
+      gemini: {
+        ...this.config.gemini,
+        apiKey: encryptSecret(this.config.gemini.apiKey)
+      },
+      custom: {
+        ...this.config.custom,
+        apiKey: encryptSecret(this.config.custom.apiKey)
+      }
+    }
+    const tmpPath = `${this.filePath}.tmp`
+    fs.writeFileSync(tmpPath, JSON.stringify(serialized, null, 2), 'utf-8')
+    fs.renameSync(tmpPath, this.filePath)
+  }
+}
