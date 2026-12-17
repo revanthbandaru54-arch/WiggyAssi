@@ -9,6 +9,10 @@
   Voice-first floating 3D companion with Gemini Voice Mode live transcription, natural offline Piper neural TTS, per-activation multi-query sessions, and a multi-provider HUD Dashboard.
 </p>
 
+<p align="center">
+  <a href="https://github.com/revanthbandaru54-arch/WiggyAssi/releases/latest"><strong>Download Windows Portable EXE (WiggyAssi.exe)</strong></a>
+</p>
+
 ## Character Showcase: Spidey
 
 <p align="center">
