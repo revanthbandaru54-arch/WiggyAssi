@@ -38,6 +38,8 @@ export const Dashboard: React.FC = () => {
     locked: true,
     hasCustomPosition: false,
     streaming: false,
+    focusSafeOverlay: true,
+    typingFocusActive: false,
     position: null
   })
 

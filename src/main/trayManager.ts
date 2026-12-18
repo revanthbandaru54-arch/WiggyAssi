@@ -66,6 +66,20 @@ export class TrayManager {
         }
       },
       {
+        label: 'Focus-Safe Mode (Keep Browser Focused)',
+        type: 'checkbox',
+        checked: cfg.appearance.focusSafeOverlay,
+        click: (item) => {
+          const updated = this.configStore.update({
+            appearance: { focusSafeOverlay: item.checked }
+          })
+          this.windowManager.syncFocusMode()
+          this.windowManager.broadcastToAll('config:updated', updated)
+          this.windowManager.broadcastWidgetState()
+          this.refreshMenu()
+        }
+      },
+      {
         label: 'Reset Widget Position',
         enabled: cfg.appearance.widgetPosition !== null,
         click: () => {

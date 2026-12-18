@@ -46,6 +46,7 @@ export function createDefaultConfig(): AppConfig {
       widgetPosition: null,
       autoListenOnSummon: true,
       speakReplies: true,
+      focusSafeOverlay: true,
       activeCharacter: 'spidey',
       useCharacterPersona: true,
       customCharacters: [],
@@ -235,6 +236,9 @@ export class ConfigStore {
       if (typeof patch.appearance.speakReplies === 'boolean') {
         next.appearance.speakReplies = patch.appearance.speakReplies
       }
+      if (typeof patch.appearance.focusSafeOverlay === 'boolean') {
+        next.appearance.focusSafeOverlay = patch.appearance.focusSafeOverlay
+      }
       if (typeof patch.appearance.activeCharacter === 'string' && patch.appearance.activeCharacter.trim()) {
         next.appearance.activeCharacter = patch.appearance.activeCharacter.trim()
       }
@@ -383,6 +387,10 @@ export class ConfigStore {
             typeof appearanceRaw.speakReplies === 'boolean'
               ? appearanceRaw.speakReplies
               : defaults.appearance.speakReplies,
+          focusSafeOverlay:
+            typeof appearanceRaw.focusSafeOverlay === 'boolean'
+              ? appearanceRaw.focusSafeOverlay
+              : defaults.appearance.focusSafeOverlay,
           activeCharacter:
             typeof appearanceRaw.activeCharacter === 'string' &&
             appearanceRaw.activeCharacter.trim()

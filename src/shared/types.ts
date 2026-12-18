@@ -67,6 +67,7 @@ export interface AppearanceConfig {
   widgetPosition: WidgetPosition | null
   autoListenOnSummon: boolean
   speakReplies: boolean
+  focusSafeOverlay: boolean
   activeCharacter: string
   useCharacterPersona: boolean
   customCharacters: CharacterDefinition[]
@@ -233,6 +234,8 @@ export interface WidgetRuntimeState {
   locked: boolean
   hasCustomPosition: boolean
   streaming: boolean
+  focusSafeOverlay: boolean
+  typingFocusActive: boolean
   position: WidgetPosition | null
 }
 
@@ -294,6 +297,7 @@ export interface JarvisAPI {
     setPinned: (pinned: boolean) => Promise<WidgetRuntimeState>
     setLocked: (locked: boolean) => Promise<WidgetRuntimeState>
     setBusy: (busy: boolean) => void
+    setTypingFocus: (enabled: boolean) => Promise<WidgetRuntimeState>
     resetPosition: () => Promise<WidgetRuntimeState>
     startDrag: () => void
     moveDrag: () => void

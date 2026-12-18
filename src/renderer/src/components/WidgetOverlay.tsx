@@ -4,6 +4,7 @@ import {
   Clipboard,
   Copy,
   CornerDownLeft,
+  Keyboard,
   Lock,
   Maximize2,
   Mic,
@@ -40,6 +41,8 @@ export const WidgetOverlay: React.FC = () => {
     locked: true,
     hasCustomPosition: false,
     streaming: false,
+    focusSafeOverlay: true,
+    typingFocusActive: false,
     position: null
   })
 
@@ -85,6 +88,8 @@ export const WidgetOverlay: React.FC = () => {
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null)
   const didMoveDuringPointerRef = useRef(false)
   const ignoreMouseTimerRef = useRef<number | null>(null)
+  const hoveringControlsRef = useRef(false)
+  const hadTypingFocusRef = useRef(false)
 
   const configRef = useRef<PublicConfig | null>(null)
   configRef.current = config
@@ -213,7 +218,9 @@ export const WidgetOverlay: React.FC = () => {
     setPrompt('')
     setIncludeClipboard(false)
     setStreamingMsgId(null)
+    hadTypingFocusRef.current = false
     setShowTextInput(false)
+    void window.jarvisAPI.widget.setTypingFocus(false)
     speakerRef.current?.stop()
     speakerRef.current?.reset()
   }, [])
@@ -229,7 +236,9 @@ export const WidgetOverlay: React.FC = () => {
       setStatusError(null)
       setHeardTranscript(clean)
       setReplyVisible(true)
+      hadTypingFocusRef.current = false
       setShowTextInput(false)
+      void window.jarvisAPI.widget.setTypingFocus(false)
       setSpokenAnnotation(null)
       speakerRef.current?.stop()
       speakerRef.current?.reset()
@@ -312,7 +321,11 @@ export const WidgetOverlay: React.FC = () => {
   const startVoiceListening = useCallback(async () => {
     if (recordingRef.current) return
     setStatusError(null)
-    setShowTextInput(false)
+    if (showTextInputRef.current) {
+      hadTypingFocusRef.current = false
+      setShowTextInput(false)
+      void window.jarvisAPI.widget.setTypingFocus(false)
+    }
     setLiveUserWords(null)
     liveEngineRef.current = undefined
     liveSnapshotBusyRef.current = false
@@ -526,6 +539,9 @@ export const WidgetOverlay: React.FC = () => {
       if (e.key === 'Escape') {
         e.preventDefault()
         stopAllAudio()
+        hadTypingFocusRef.current = false
+        setShowTextInput(false)
+        void window.jarvisAPI.widget.setTypingFocus(false)
         window.jarvisAPI.widget.dismiss()
       }
     }
@@ -548,6 +564,7 @@ export const WidgetOverlay: React.FC = () => {
       window.clearTimeout(ignoreMouseTimerRef.current)
       ignoreMouseTimerRef.current = null
     }
+    hoveringControlsRef.current = true
     setHoveringControls(true)
     window.jarvisAPI.widget.setIgnoreMouse(false)
   }
@@ -558,6 +575,7 @@ export const WidgetOverlay: React.FC = () => {
       window.clearTimeout(ignoreMouseTimerRef.current)
     }
     ignoreMouseTimerRef.current = window.setTimeout(() => {
+      hoveringControlsRef.current = false
       setHoveringControls(false)
       if (!isDraggingRef.current && !showTextInputRef.current) {
         window.jarvisAPI.widget.setIgnoreMouse(true)
@@ -623,18 +641,58 @@ export const WidgetOverlay: React.FC = () => {
     resetInactivityTimer()
   }
 
+  const focusSafe = config?.appearance.focusSafeOverlay ?? widgetState.focusSafeOverlay
+
+  const openTextInput = useCallback(async () => {
+    stopAllAudio()
+    setStatusError(null)
+    hadTypingFocusRef.current = false
+    setShowTextInput(true)
+    try {
+      await window.jarvisAPI.widget.setTypingFocus(true)
+    } catch {
+      // Ignore IPC focus errors
+    }
+    setTimeout(() => inputRef.current?.focus(), 40)
+  }, [stopAllAudio])
+
+  const closeTextInput = useCallback(() => {
+    hadTypingFocusRef.current = false
+    setShowTextInput(false)
+    void window.jarvisAPI.widget.setTypingFocus(false)
+    if (!isDraggingRef.current && !hoveringControlsRef.current) {
+      window.jarvisAPI.widget.setIgnoreMouse(true)
+    }
+  }, [])
+
+  // If the user clicks back into their browser while typing, end typing focus cleanly without dismissing the widget
+  useEffect(() => {
+    if (widgetState.typingFocusActive) {
+      hadTypingFocusRef.current = true
+    } else if (hadTypingFocusRef.current && focusSafe && showTextInput) {
+      hadTypingFocusRef.current = false
+      setShowTextInput(false)
+      if (!isDraggingRef.current && !hoveringControlsRef.current) {
+        window.jarvisAPI.widget.setIgnoreMouse(true)
+      }
+    }
+  }, [widgetState.typingFocusActive, focusSafe, showTextInput])
+
   const handleClickSpidey = (): void => {
     if (showTextInput) {
-      // Clicking Spidey again hides typing box and switches back to Siri voice listening
-      setShowTextInput(false)
+      closeTextInput()
       void startVoiceListening()
       return
     }
-    // Clicking Spidey reveals the typing textbox (and stops active mic/TTS)
-    stopAllAudio()
-    setStatusError(null)
-    setShowTextInput(true)
-    setTimeout(() => inputRef.current?.focus(), 40)
+    if (focusSafe) {
+      if (recordingRef.current) {
+        void finishAndTranscribe(false)
+      } else {
+        void startVoiceListening()
+      }
+      return
+    }
+    void openTextInput()
   }
 
   const handleTypedSubmit = async (e?: React.FormEvent): Promise<void> => {
@@ -764,9 +822,13 @@ export const WidgetOverlay: React.FC = () => {
             onPointerUp={handleSpiderPointerEnd}
             onPointerCancel={handleSpiderPointerEnd}
             title={
-              widgetState.locked
-                ? `Click ${activeChar.name} to type (or speak into mic)`
-                : `Drag to move · Click ${activeChar.name} to type`
+              focusSafe
+                ? widgetState.locked
+                  ? `Click ${activeChar.name} to speak (Focus-Safe)`
+                  : `Drag to move · Click ${activeChar.name} to speak (Focus-Safe)`
+                : widgetState.locked
+                  ? `Click ${activeChar.name} to type (or speak into mic)`
+                  : `Drag to move · Click ${activeChar.name} to type`
             }
             className={
               widgetState.locked
@@ -877,7 +939,27 @@ export const WidgetOverlay: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                if (showTextInput) {
+                  closeTextInput()
+                } else {
+                  void openTextInput()
+                }
+              }}
+              title={focusSafe ? 'Type prompt (moves focus while typing)' : 'Type prompt'}
+              className={`rounded-full p-1 transition ${
+                showTextInput
+                  ? 'bg-sky-400/25 text-sky-200'
+                  : 'text-slate-400 hover:bg-sky-400/15 hover:text-sky-300'
+              }`}
+            >
+              <Keyboard className="h-3 w-3" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
                 stopAllAudio()
+                closeTextInput()
                 window.jarvisAPI.widget.expandToDashboard(widgetSessionIdRef.current)
               }}
               title="Open WiggyAssi Dashboard"
@@ -890,9 +972,14 @@ export const WidgetOverlay: React.FC = () => {
               type="button"
               onClick={() => {
                 stopAllAudio()
+                closeTextInput()
                 window.jarvisAPI.widget.dismiss()
               }}
-              title="Dismiss (Esc)"
+              title={
+                focusSafe
+                  ? `Dismiss (${config?.hotkeys.summonWidget ?? 'Alt+Space'})`
+                  : 'Dismiss (Esc)'
+              }
               className="rounded-full p-1 text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-300"
             >
               <X className="h-3 w-3" />
@@ -917,7 +1004,7 @@ export const WidgetOverlay: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    setShowTextInput(false)
+                    closeTextInput()
                     void startVoiceListening()
                   }}
                   title="Switch back to voice listening"
@@ -1028,7 +1115,7 @@ export const WidgetOverlay: React.FC = () => {
               </div>
 
               <div className="mt-1.5 text-[10px] text-slate-400">
-                Click {activeChar.name} to type
+                {focusSafe ? 'Focus-Safe · Browser stays focused' : `Click ${activeChar.name} to type`}
               </div>
             </div>
           )}
@@ -1120,15 +1207,36 @@ export const WidgetOverlay: React.FC = () => {
             !widgetState.streaming &&
             !replyVisible &&
             !replyError && (
-              <button
-                type="button"
-                onClick={() => void startVoiceListening()}
+              <div
                 style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
-                className="inline-flex items-center gap-2 rounded-full border border-sky-400/20 px-3.5 py-1.5 text-xs text-slate-300 backdrop-blur-xl shadow-hud transition hover:border-sky-400/45 hover:text-sky-100"
+                className="inline-flex items-center gap-1 rounded-full border border-sky-400/20 px-3 py-1.5 text-xs text-slate-300 backdrop-blur-xl shadow-hud transition hover:border-sky-400/45"
               >
-                <Mic className="h-3.5 w-3.5 text-sky-400" />
-                <span>Tap to speak · Click {activeChar.name} to type</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => void startVoiceListening()}
+                  className="inline-flex items-center gap-2 hover:text-sky-100"
+                >
+                  <Mic className="h-3.5 w-3.5 text-sky-400" />
+                  <span>
+                    {focusSafe
+                      ? 'Tap to speak · Focus-Safe'
+                      : `Tap to speak · Click ${activeChar.name} to type`}
+                  </span>
+                </button>
+                {focusSafe && (
+                  <>
+                    <span className="text-slate-500">·</span>
+                    <button
+                      type="button"
+                      onClick={() => void openTextInput()}
+                      title="Type prompt (moves focus while typing)"
+                      className="rounded-full px-1.5 py-0.5 text-[11px] font-medium text-sky-300 hover:bg-sky-400/15"
+                    >
+                      Type
+                    </button>
+                  </>
+                )}
+              </div>
             )}
 
           {/* 5. Floating Gemini-Style Multi-Query Session Bubble */}

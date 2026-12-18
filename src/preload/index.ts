@@ -65,6 +65,7 @@ const api: JarvisAPI = {
     setPinned: (pinned: boolean) => ipcRenderer.invoke('widget:set-pinned', pinned),
     setLocked: (locked: boolean) => ipcRenderer.invoke('widget:set-locked', locked),
     setBusy: (busy: boolean) => ipcRenderer.send('widget:set-busy', busy),
+    setTypingFocus: (enabled: boolean) => ipcRenderer.invoke('widget:set-typing-focus', enabled),
     resetPosition: () => ipcRenderer.invoke('widget:reset-position'),
     startDrag: () => ipcRenderer.send('widget:drag-start'),
     moveDrag: () => ipcRenderer.send('widget:drag-move'),

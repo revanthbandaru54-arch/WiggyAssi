@@ -17,6 +17,7 @@ export class WindowManager {
   private isStreaming = false
   private isBusy = false
   private isHiding = false
+  private typingFocusActive = false
   private hideFallbackTimer: NodeJS.Timeout | null = null
 
   private isDragging = false
@@ -66,6 +67,8 @@ export class WindowManager {
       locked: cfg.appearance.widgetLocked,
       hasCustomPosition: cfg.appearance.widgetPosition !== null,
       streaming: this.isStreaming,
+      focusSafeOverlay: cfg.appearance.focusSafeOverlay,
+      typingFocusActive: this.typingFocusActive,
       position: cfg.appearance.widgetPosition
     }
   }
@@ -94,12 +97,23 @@ export class WindowManager {
       this.hideFallbackTimer = null
     }
     this.isHiding = false
+    this.typingFocusActive = false
 
+    const focusSafe = this.configStore.getConfig().appearance.focusSafeOverlay
     this.repositionWidget()
-    this.widgetWin.setIgnoreMouseEvents(false)
-    this.widgetWin.show()
-    this.widgetWin.setAlwaysOnTop(true, 'screen-saver')
-    this.widgetWin.focus()
+    // Start click-through on transparent padding immediately; hover over character/cards enables pointer events
+    this.widgetWin.setIgnoreMouseEvents(true, { forward: true })
+
+    if (focusSafe) {
+      this.widgetWin.setFocusable(false)
+      this.widgetWin.showInactive()
+      this.widgetWin.setAlwaysOnTop(true, 'screen-saver')
+    } else {
+      this.widgetWin.setFocusable(true)
+      this.widgetWin.show()
+      this.widgetWin.setAlwaysOnTop(true, 'screen-saver')
+      this.widgetWin.focus()
+    }
     this.widgetWin.webContents.send('widget:play-enter')
     this.broadcastWidgetState()
   }
@@ -112,6 +126,7 @@ export class WindowManager {
 
     this.isHiding = true
     this.isDragging = false
+    this.typingFocusActive = false
     this.widgetWin.webContents.send('widget:play-exit')
 
     if (this.hideFallbackTimer) {
@@ -130,10 +145,48 @@ export class WindowManager {
     }
     this.isHiding = false
     this.isDragging = false
-    if (this.widgetWin && !this.widgetWin.isDestroyed() && this.widgetWin.isVisible()) {
-      this.widgetWin.hide()
+    this.typingFocusActive = false
+    if (this.widgetWin && !this.widgetWin.isDestroyed()) {
+      if (this.widgetWin.isVisible()) {
+        this.widgetWin.hide()
+      }
+      const focusSafe = this.configStore.getConfig().appearance.focusSafeOverlay
+      this.widgetWin.setFocusable(!focusSafe)
     }
     this.broadcastWidgetState()
+  }
+
+  public setTypingFocus(enabled: boolean): WidgetRuntimeState {
+    const focusSafe = this.configStore.getConfig().appearance.focusSafeOverlay
+    this.typingFocusActive = enabled
+    if (this.widgetWin && !this.widgetWin.isDestroyed()) {
+      if (enabled) {
+        this.widgetWin.setFocusable(true)
+        this.widgetWin.setIgnoreMouseEvents(false)
+        this.widgetWin.focus()
+      } else if (focusSafe) {
+        if (this.widgetWin.isFocused()) {
+          this.widgetWin.blur()
+        }
+        this.widgetWin.setFocusable(false)
+      }
+    }
+    this.broadcastWidgetState()
+    return this.getRuntimeState()
+  }
+
+  public syncFocusMode(): void {
+    if (!this.widgetWin || this.widgetWin.isDestroyed()) return
+    const focusSafe = this.configStore.getConfig().appearance.focusSafeOverlay
+    if (!focusSafe) {
+      this.typingFocusActive = false
+      this.widgetWin.setFocusable(true)
+    } else if (!this.typingFocusActive) {
+      if (this.widgetWin.isFocused()) {
+        this.widgetWin.blur()
+      }
+      this.widgetWin.setFocusable(false)
+    }
   }
 
   public setPinned(pinned: boolean): WidgetRuntimeState {
@@ -315,6 +368,7 @@ export class WindowManager {
       resizable: false,
       hasShadow: false,
       show: false,
+      focusable: !cfg.appearance.focusSafeOverlay,
       backgroundColor: '#00000000',
       icon: createJarvisIcon(),
       webPreferences: {
@@ -328,6 +382,17 @@ export class WindowManager {
     this.widgetWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
 
     this.widgetWin.on('blur', () => {
+      const focusSafe = this.configStore.getConfig().appearance.focusSafeOverlay
+      if (focusSafe) {
+        if (this.typingFocusActive) {
+          this.typingFocusActive = false
+          if (this.widgetWin && !this.widgetWin.isDestroyed()) {
+            this.widgetWin.setFocusable(false)
+          }
+          this.broadcastWidgetState()
+        }
+        return
+      }
       if (
         !this.isPinned &&
         !this.isStreaming &&

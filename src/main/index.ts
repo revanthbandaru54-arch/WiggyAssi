@@ -319,6 +319,7 @@ if (!singleInstance) {
       const config = configStore.update(patch)
       providerManager.syncInitialStatus()
       windowManager?.syncThemeBackground()
+      windowManager?.syncFocusMode()
       windowManager?.broadcastToAll('config:updated', config)
       windowManager?.broadcastWidgetState()
       trayManager?.refreshMenu()
@@ -343,6 +344,9 @@ if (!singleInstance) {
       windowManager?.setPinned(pinned)
     )
     ipcMain.on('widget:set-busy', (_evt, busy: boolean) => windowManager?.setBusy(busy))
+    ipcMain.handle('widget:set-typing-focus', (_evt, enabled: boolean) =>
+      windowManager?.setTypingFocus(enabled)
+    )
     ipcMain.handle('widget:set-locked', (_evt, locked: boolean) => {
       const state = windowManager?.setLocked(locked)
       trayManager?.refreshMenu()
