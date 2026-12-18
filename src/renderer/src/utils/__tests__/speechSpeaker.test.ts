@@ -59,9 +59,9 @@ describe('extractSpeakableChunk', () => {
 })
 
 describe('character & voice registry', () => {
-  it('includes Spidey, Dr. Doom, J.A.R.V.I.S. Core, and Nova with natural DSP presets', () => {
+  it('includes Spidey, Dr. Doom, J.A.R.V.I.S. Core, Nova, and Aegis with natural DSP presets', () => {
     const ids = BUILT_IN_CHARACTERS.map((c) => c.id)
-    expect(ids).toEqual(['spidey', 'doom', 'jarvis', 'nova'])
+    expect(ids).toEqual(['spidey', 'doom', 'jarvis', 'nova', 'aegis'])
     for (const char of BUILT_IN_CHARACTERS) {
       const dsp = DSP_PRESETS[char.dspPreset]
       expect(dsp).toBeDefined()

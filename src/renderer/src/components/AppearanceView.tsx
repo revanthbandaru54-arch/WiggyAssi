@@ -3,15 +3,17 @@ import {
   Keyboard,
   Lock,
   Mic,
+  Moon,
   Move,
   Power,
   RotateCcw,
   Sliders,
   Sparkles,
+  Sun,
   Unlock,
   Volume2
 } from 'lucide-react'
-import { AnimationIntensity, PublicConfig, WidgetRuntimeState } from '@shared/types'
+import { AnimationIntensity, PublicConfig, ThemeMode, WidgetRuntimeState } from '@shared/types'
 
 interface AppearanceViewProps {
   config: PublicConfig
@@ -96,6 +98,51 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
             positioning lock.
           </p>
         </div>
+
+        {/* Light / Dark Mode Theme Switch */}
+        <section className="hud-panel-solid rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              {config.appearance.themeMode === 'light' ? (
+                <Sun className="h-4 w-4 text-[var(--app-text)]" />
+              ) : (
+                <Moon className="h-4 w-4 text-[var(--app-text)]" />
+              )}
+              <div>
+                <h3 className="text-sm font-semibold text-slate-100">Color Theme</h3>
+                <p className="text-xs text-slate-400">
+                  Switch both the desktop app and floating overlay between Light and Dark mode.
+                </p>
+              </div>
+            </div>
+
+            <div className="inline-flex rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-subtle)] p-1">
+              {(
+                [
+                  { id: 'light', label: 'Light', icon: <Sun className="h-3.5 w-3.5" /> },
+                  { id: 'dark', label: 'Dark', icon: <Moon className="h-3.5 w-3.5" /> }
+                ] as Array<{ id: ThemeMode; label: string; icon: React.ReactNode }>
+              ).map((opt) => {
+                const active = config.appearance.themeMode === opt.id
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => void updateAppearance({ themeMode: opt.id })}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? 'bg-[var(--app-primary-bg)] text-[var(--app-primary-fg)]'
+                        : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text)]'
+                    }`}
+                  >
+                    {opt.icon}
+                    <span>{opt.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </section>
 
         {/* Global Hotkey */}
         <section className="hud-panel-solid rounded-2xl p-5 space-y-3">

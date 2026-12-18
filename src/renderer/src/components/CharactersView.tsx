@@ -34,7 +34,8 @@ const ARCHETYPE_OPTIONS: Array<{ id: BaseArchetype; label: string }> = [
   { id: 'spidey', label: 'Spidey (Web-Slinger)' },
   { id: 'doom', label: 'Dr. Doom (Armored Sovereign)' },
   { id: 'jarvis', label: 'J.A.R.V.I.S. Core (Holo Orb)' },
-  { id: 'nova', label: 'Nova (Cyber Droid)' }
+  { id: 'nova', label: 'Nova (Cyber Droid)' },
+  { id: 'aegis', label: 'Aegis (Modern Industrial Core)' }
 ]
 
 const ACCENT_PRESETS = ['#38BDF8', '#22C55E', '#EF4444', '#60A5FA', '#F59E0B']

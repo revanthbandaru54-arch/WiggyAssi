@@ -7,10 +7,12 @@ import {
   Lock,
   Maximize2,
   Mic,
+  Moon,
   Pin,
   PinOff,
   RotateCcw,
   Square,
+  Sun,
   Unlock,
   Users,
   Volume2,
@@ -668,6 +670,21 @@ export const WidgetOverlay: React.FC = () => {
     setConfig(res.config)
   }
 
+  const activeTheme = config?.appearance.themeMode ?? 'dark'
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = activeTheme
+    document.documentElement.classList.toggle('dark', activeTheme === 'dark')
+  }, [activeTheme])
+
+  const handleToggleTheme = async (): Promise<void> => {
+    const nextTheme = activeTheme === 'dark' ? 'light' : 'dark'
+    const res = await window.jarvisAPI.config.update({
+      appearance: { themeMode: nextTheme }
+    })
+    setConfig(res.config)
+  }
+
   const handleToggleMute = async (): Promise<void> => {
     const nextSpeak = !(config?.appearance.speakReplies ?? true)
     const res = await window.jarvisAPI.config.update({
@@ -762,12 +779,26 @@ export const WidgetOverlay: React.FC = () => {
 
           {/* Compact Hover-Only Floating Micro-Controls */}
           <div
-            className={`absolute top-0 -right-7 flex flex-col gap-0.5 rounded-full border border-sky-400/20 bg-[#0B101B]/85 p-0.5 backdrop-blur-md shadow-hud transition-opacity duration-150 ${
+            style={{ backgroundColor: 'rgba(var(--app-widget-bg), 0.92)' }}
+            className={`absolute top-0 -right-7 flex flex-col gap-0.5 rounded-full border border-[var(--app-border)] p-0.5 backdrop-blur-md shadow-hud transition-opacity duration-150 ${
               hoveringControls || !widgetState.locked || widgetState.pinned
                 ? 'opacity-100 pointer-events-auto'
                 : 'opacity-0 pointer-events-none'
             }`}
           >
+            <button
+              type="button"
+              onClick={() => void handleToggleTheme()}
+              title={`Switch to ${activeTheme === 'dark' ? 'Light' : 'Dark'} Mode`}
+              className="rounded-full p-1 text-slate-400 transition hover:bg-sky-400/15 hover:text-sky-200"
+            >
+              {activeTheme === 'dark' ? (
+                <Sun className="h-3 w-3" />
+              ) : (
+                <Moon className="h-3 w-3" />
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => void handleCycleCharacter()}
@@ -879,7 +910,7 @@ export const WidgetOverlay: React.FC = () => {
           {showTextInput && (
             <form
               onSubmit={handleTypedSubmit}
-              style={{ backgroundColor: `rgba(11, 16, 27, ${opacity})` }}
+              style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
               className="w-full rounded-full border border-sky-400/35 px-3 py-1.5 backdrop-blur-xl shadow-hud-strong"
             >
               <div className="flex items-center gap-1.5">
@@ -932,7 +963,7 @@ export const WidgetOverlay: React.FC = () => {
           {/* 2. Gemini Voice Mode Live Transcript Card (shows exact spoken words in real time) */}
           {!showTextInput && (recording || transcribing) && (
             <div
-              style={{ backgroundColor: `rgba(11, 16, 27, ${opacity})` }}
+              style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
               className="w-full rounded-2xl border border-sky-400/35 px-3.5 py-2.5 backdrop-blur-xl shadow-hud"
             >
               <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -1005,7 +1036,7 @@ export const WidgetOverlay: React.FC = () => {
           {/* 3. Streaming / Thinking Pill */}
           {!showTextInput && !recording && !transcribing && widgetState.streaming && !replyContent && (
             <div
-              style={{ backgroundColor: `rgba(11, 16, 27, ${opacity})` }}
+              style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
               className="inline-flex items-center gap-2.5 rounded-full border border-sky-400/25 px-4 py-1.5 backdrop-blur-xl shadow-hud"
             >
               <span className="h-2 w-2 rounded-full bg-amber-400 animate-ping" />
@@ -1026,7 +1057,7 @@ export const WidgetOverlay: React.FC = () => {
           {/* 3b. Live Word-by-Word SPOKEN Annotation Bar */}
           {spokenAnnotation && spokenAnnotation.words.length > 0 && (
             <div
-              style={{ backgroundColor: `rgba(11, 16, 27, ${opacity})` }}
+              style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
               className="w-full rounded-2xl border border-amber-400/25 px-3 py-2 backdrop-blur-xl shadow-hud"
             >
               <div className="mb-1 flex items-center justify-between text-[9px] font-mono uppercase tracking-wider text-amber-300">
@@ -1045,9 +1076,8 @@ export const WidgetOverlay: React.FC = () => {
                       style={
                         isCurrent
                           ? {
-                              backgroundColor: `${activeChar.accentHex}33`,
-                              color: '#F8FAFC',
-                              boxShadow: `0 0 8px ${activeChar.accentHex}44`
+                              backgroundColor: 'var(--app-accent-tint)',
+                              color: 'var(--app-text)'
                             }
                           : undefined
                       }
@@ -1070,7 +1100,7 @@ export const WidgetOverlay: React.FC = () => {
           {/* 3c. Live HEARD Annotation Pill */}
           {heardAnnotation && (
             <div
-              style={{ backgroundColor: `rgba(11, 16, 27, ${opacity})` }}
+              style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
               className="w-full rounded-xl border border-sky-400/25 px-3 py-1.5 backdrop-blur-xl shadow-hud"
             >
               <div className="flex items-center justify-between text-[9px] font-mono uppercase tracking-wider text-sky-300">
@@ -1093,7 +1123,7 @@ export const WidgetOverlay: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void startVoiceListening()}
-                style={{ backgroundColor: `rgba(11, 16, 27, ${opacity})` }}
+                style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
                 className="inline-flex items-center gap-2 rounded-full border border-sky-400/20 px-3.5 py-1.5 text-xs text-slate-300 backdrop-blur-xl shadow-hud transition hover:border-sky-400/45 hover:text-sky-100"
               >
                 <Mic className="h-3.5 w-3.5 text-sky-400" />
@@ -1105,7 +1135,7 @@ export const WidgetOverlay: React.FC = () => {
           {(replyVisible || Boolean(replyError)) &&
             ((widgetSession && widgetSession.messages.length > 0) || Boolean(replyError)) && (
               <div
-                style={{ backgroundColor: `rgba(11, 16, 27, ${opacity})` }}
+                style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
                 className="w-full rounded-[22px] border border-sky-400/20 px-3.5 py-2.5 backdrop-blur-xl shadow-hud"
               >
                 {widgetSession && widgetSession.messages.length > 0 && (

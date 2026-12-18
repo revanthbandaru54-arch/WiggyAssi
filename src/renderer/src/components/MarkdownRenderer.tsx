@@ -22,19 +22,19 @@ const CodeBlock: React.FC<{ language?: string; code: string }> = ({ language, co
   }
 
   return (
-    <div className="my-2.5 overflow-hidden rounded-lg border border-sky-400/20 bg-[#070A10]">
-      <div className="flex items-center justify-between border-b border-sky-400/15 bg-[#0C121D] px-3 py-1.5 text-[11px] font-mono text-slate-400">
+    <div className="my-2.5 overflow-hidden rounded-lg border border-[var(--app-border)] bg-[var(--app-code-bg)]">
+      <div className="flex items-center justify-between border-b border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-1.5 text-[11px] font-mono text-[var(--app-text-secondary)]">
         <span className="uppercase tracking-wider">{language || 'code'}</span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-300 transition hover:bg-sky-400/10 hover:text-sky-300"
+          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[var(--app-text-secondary)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
         >
-          {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+          {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 text-xs leading-relaxed font-mono text-slate-200">
+      <pre className="overflow-x-auto p-3 text-xs leading-relaxed font-mono text-[var(--app-text)]">
         <code>{code}</code>
       </pre>
     </div>
@@ -44,34 +44,34 @@ const CodeBlock: React.FC<{ language?: string; code: string }> = ({ language, co
 export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, compact }) => {
   return (
     <div
-      className={`prose prose-invert max-w-none break-words ${
+      className={`max-w-none break-words text-[var(--app-text)] ${
         compact ? 'text-[13px] leading-relaxed' : 'text-sm leading-relaxed'
       }`}
     >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          p: ({ children }) => <p className="mb-2 last:mb-0 text-slate-200">{children}</p>,
+          p: ({ children }) => <p className="mb-2 last:mb-0 text-[var(--app-text)]">{children}</p>,
           ul: ({ children }) => (
-            <ul className="mb-2 ml-4 list-disc space-y-1 text-slate-200">{children}</ul>
+            <ul className="mb-2 ml-4 list-disc space-y-1 text-[var(--app-text)]">{children}</ul>
           ),
           ol: ({ children }) => (
-            <ol className="mb-2 ml-4 list-decimal space-y-1 text-slate-200">{children}</ol>
+            <ol className="mb-2 ml-4 list-decimal space-y-1 text-[var(--app-text)]">{children}</ol>
           ),
-          li: ({ children }) => <li className="text-slate-200">{children}</li>,
+          li: ({ children }) => <li className="text-[var(--app-text)]">{children}</li>,
           h1: ({ children }) => (
-            <h1 className="mb-2 mt-3 text-base font-semibold text-sky-100">{children}</h1>
+            <h1 className="mb-2 mt-3 text-base font-semibold text-[var(--app-text)]">{children}</h1>
           ),
           h2: ({ children }) => (
-            <h2 className="mb-1.5 mt-2.5 text-sm font-semibold text-sky-100">{children}</h2>
+            <h2 className="mb-1.5 mt-2.5 text-sm font-semibold text-[var(--app-text)]">{children}</h2>
           ),
           h3: ({ children }) => (
-            <h3 className="mb-1 mt-2 text-xs font-semibold uppercase tracking-wider text-sky-300">
+            <h3 className="mb-1 mt-2 text-xs font-semibold uppercase tracking-wider text-[var(--app-text-secondary)]">
               {children}
             </h3>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="my-2 border-l-2 border-sky-400/50 pl-3 text-slate-300 italic">
+            <blockquote className="my-2 border-l-2 border-[var(--app-border-strong)] pl-3 text-[var(--app-text-secondary)] italic">
               {children}
             </blockquote>
           ),
@@ -80,23 +80,23 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, com
               href={href}
               target="_blank"
               rel="noreferrer"
-              className="text-sky-400 underline decoration-sky-400/40 hover:text-sky-300"
+              className="underline decoration-[var(--app-border-strong)] hover:opacity-80"
             >
               {children}
             </a>
           ),
           table: ({ children }) => (
-            <div className="my-2 overflow-x-auto rounded-lg border border-sky-400/15">
+            <div className="my-2 overflow-x-auto rounded-lg border border-[var(--app-border)]">
               <table className="w-full border-collapse text-left text-xs">{children}</table>
             </div>
           ),
           th: ({ children }) => (
-            <th className="border-b border-sky-400/15 bg-sky-400/5 px-2.5 py-1.5 font-medium text-sky-200">
+            <th className="border-b border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2.5 py-1.5 font-medium text-[var(--app-text)]">
               {children}
             </th>
           ),
           td: ({ children }) => (
-            <td className="border-b border-sky-400/10 px-2.5 py-1.5 text-slate-300">
+            <td className="border-b border-[var(--app-border)] px-2.5 py-1.5 text-[var(--app-text-secondary)]">
               {children}
             </td>
           ),
@@ -108,7 +108,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, com
               return <CodeBlock language={match?.[1]} code={raw} />
             }
             return (
-              <code className="rounded bg-sky-400/10 px-1.5 py-0.5 font-mono text-[0.85em] text-sky-200">
+              <code className="rounded border border-[var(--app-border)] bg-[var(--app-code-bg)] px-1.5 py-0.5 font-mono text-[0.85em] text-[var(--app-text)]">
                 {children}
               </code>
             )

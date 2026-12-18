@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react'
 import {
   History,
   KeyRound,
+  Moon,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   Terminal,
   Users
 } from 'lucide-react'
@@ -77,6 +79,22 @@ export const Dashboard: React.FC = () => {
     )
   }, [sessionsState])
 
+  const activeTheme = config?.appearance.themeMode ?? 'dark'
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = activeTheme
+    document.documentElement.classList.toggle('dark', activeTheme === 'dark')
+  }, [activeTheme])
+
+  const handleToggleTheme = async (): Promise<void> => {
+    if (!config) return
+    const nextTheme = activeTheme === 'dark' ? 'light' : 'dark'
+    const res = await window.jarvisAPI.config.update({
+      appearance: { themeMode: nextTheme }
+    })
+    setConfig(res.config)
+  }
+
   const handleOpenSession = async (sessionId: string): Promise<void> => {
     const next = await window.jarvisAPI.sessions.setActive(sessionId)
     setSessionsState(next)
@@ -118,52 +136,38 @@ export const Dashboard: React.FC = () => {
   ]
 
   return (
-    <div className="flex h-full flex-col bg-obsidian text-slate-100">
-      {/* Top HUD Status Bar */}
-      <header className="flex h-13 items-center justify-between border-b border-sky-400/15 bg-[#0B1019] px-5 py-2.5 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-400/35 bg-[#080B12] shadow-[0_0_16px_rgba(56,189,248,0.18)]">
-            <svg viewBox="0 0 32 32" className="h-5 w-5" aria-hidden="true">
-              <rect
-                x="2"
-                y="2"
-                width="28"
-                height="28"
-                rx="7"
-                fill="#080B12"
-                stroke="#38BDF8"
-                strokeWidth="1.5"
-                strokeOpacity="0.55"
-              />
-              <circle cx="16" cy="5.5" r="1.6" fill="#F43F5E" />
+    <div className="flex h-full flex-col bg-[var(--app-bg)] text-[var(--app-text)]">
+      {/* Minimal Native Windows Utility Top Bar (Ollama / Wispr Flow aesthetic) */}
+      <header className="flex h-12 items-center justify-between border-b border-[var(--app-border)] bg-[var(--app-sidebar)] px-4 shrink-0">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)]">
+            <svg viewBox="0 0 32 32" className="h-4 w-4" aria-hidden="true">
               <path
-                d="M8.5 11.5L12.2 21.5L16 14.8L19.8 21.5L23.5 11.5"
+                d="M7 11L11.5 22L16 14.5L20.5 22L25 11"
                 fill="none"
-                stroke="#E0F2FE"
-                strokeWidth="2.2"
+                stroke="currentColor"
+                strokeWidth="2.4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              <circle cx="12.2" cy="21.5" r="1.5" fill="#38BDF8" />
-              <circle cx="19.8" cy="21.5" r="1.5" fill="#38BDF8" />
             </svg>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold tracking-[0.16em] text-sky-200 uppercase">
-                WiggyAssi
-              </span>
-              <span className="rounded border border-sky-400/25 bg-sky-400/10 px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-sky-300">
-                {config.activeProvider}
-              </span>
-              <span className="font-mono text-xs text-slate-300">{activeModel}</span>
-            </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold tracking-tight text-[var(--app-text)]">
+              WiggyAssi
+            </span>
+            <span className="rounded-md border border-[var(--app-border)] bg-[var(--app-surface)] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[var(--app-text-secondary)]">
+              {config.activeProvider}
+            </span>
+            <span className="hidden sm:inline font-mono text-[11px] text-[var(--app-text-muted)]">
+              {activeModel}
+            </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="hidden md:flex items-center gap-2 rounded-lg border border-sky-400/20 bg-[#080B12] px-2.5 py-1">
-            <Users className="h-3.5 w-3.5 text-sky-400" />
+        <div className="flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1">
+            <Users className="h-3.5 w-3.5 text-[var(--app-text-secondary)]" />
             <select
               value={activeCharacter.id}
               onChange={(e) =>
@@ -171,40 +175,64 @@ export const Dashboard: React.FC = () => {
                   .update({ appearance: { activeCharacter: e.target.value } })
                   .then((res) => setConfig(res.config))
               }
-              title="Quick-switch active 3D character & voice"
-              className="bg-transparent text-xs font-medium text-slate-200 outline-none cursor-pointer"
+              title="Switch active 3D companion & voice"
+              className="bg-transparent text-xs font-medium text-[var(--app-text)] outline-none cursor-pointer"
             >
               {allCharacters.map((c) => (
-                <option key={c.id} value={c.id} className="bg-[#0B1019] text-slate-100">
+                <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2 rounded-lg border border-sky-400/15 bg-[#080B12] px-3 py-1 font-mono text-[11px] text-slate-400">
+          <div className="hidden lg:flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--app-text-secondary)]">
             <StatusOrb status={telemetry?.status ?? 'ready'} size="sm" />
-            <span className="uppercase">{telemetry?.status ?? 'ready'}</span>
+            <span className="capitalize">{telemetry?.status ?? 'ready'}</span>
             {telemetry?.lastLatencyMs !== null && telemetry?.lastLatencyMs !== undefined && (
-              <span className="text-sky-300">· {telemetry.lastLatencyMs}ms</span>
+              <span>· {telemetry.lastLatencyMs}ms</span>
             )}
           </div>
+
+          {/* 1-Click Light / Dark Mode Switch */}
+          <button
+            type="button"
+            onClick={() => void handleToggleTheme()}
+            title={`Switch to ${activeTheme === 'dark' ? 'Light' : 'Dark'} Mode`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--app-text)] transition hover:bg-[var(--app-surface-hover)]"
+          >
+            {activeTheme === 'dark' ? (
+              <>
+                <Sun className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Dark</span>
+              </>
+            )}
+          </button>
 
           <button
             type="button"
             onClick={() => window.jarvisAPI.widget.testDrop()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-400/15 px-3 py-1.5 text-xs font-medium text-sky-200 transition hover:bg-sky-400/25"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition"
+            style={{
+              backgroundColor: 'var(--app-primary-bg)',
+              color: 'var(--app-primary-fg)'
+            }}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Test Widget Drop</span>
+            <span>Open Overlay</span>
           </button>
         </div>
       </header>
 
-      {/* Main Split: Slim Left Sidebar + Content */}
+      {/* Main Split: Clean Slim Left Sidebar + Content */}
       <div className="flex flex-1 overflow-hidden">
-        <aside className="flex w-52 flex-col justify-between border-r border-sky-400/15 bg-[#0A0E17] p-3 shrink-0">
-          <nav className="space-y-1">
+        <aside className="flex w-48 flex-col justify-between border-r border-[var(--app-border)] bg-[var(--app-sidebar)] p-2.5 shrink-0">
+          <nav className="space-y-0.5">
             {navItems.map((item) => {
               const active = tab === item.id
               return (
@@ -212,13 +240,17 @@ export const Dashboard: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
                     active
-                      ? 'border border-sky-400/30 bg-sky-400/15 text-sky-100'
-                      : 'border border-transparent text-slate-400 hover:bg-sky-400/5 hover:text-slate-200'
+                      ? 'bg-[var(--app-surface)] text-[var(--app-text)] shadow-sm border border-[var(--app-border)]'
+                      : 'border border-transparent text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]'
                   }`}
                 >
-                  <span className={active ? 'text-sky-300' : 'text-slate-500'}>
+                  <span
+                    className={
+                      active ? 'text-[var(--app-text)]' : 'text-[var(--app-text-muted)]'
+                    }
+                  >
                     {item.icon}
                   </span>
                   <span>{item.label}</span>
@@ -227,23 +259,23 @@ export const Dashboard: React.FC = () => {
             })}
           </nav>
 
-          <div className="rounded-xl border border-sky-400/10 bg-[#0F141F]/80 p-3 text-[11px] text-slate-400 space-y-1">
+          <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-3 text-[11px] text-[var(--app-text-secondary)] space-y-1.5">
             <div className="flex items-center justify-between">
-              <span>Summon Widget</span>
-              <kbd className="rounded border border-sky-400/25 bg-[#080B12] px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
+              <span>Shortcut</span>
+              <kbd className="rounded border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--app-text)]">
                 {config.hotkeys.summonWidget}
               </kbd>
             </div>
             <div className="flex items-center justify-between">
               <span>Position</span>
-              <span className="font-mono text-slate-300">
+              <span className="font-mono text-[var(--app-text)]">
                 {widgetState.locked ? 'Locked' : 'Unlocked'}
               </span>
             </div>
           </div>
         </aside>
 
-        <main className="flex-1 overflow-hidden bg-obsidian">
+        <main className="flex-1 overflow-hidden bg-[var(--app-bg)]">
           {tab === 'command' && (
             <CommandCenterView
               config={config}

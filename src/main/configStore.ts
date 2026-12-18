@@ -37,6 +37,7 @@ export function createDefaultConfig(): AppConfig {
       summonWidget: 'Alt+Space'
     },
     appearance: {
+      themeMode: 'dark',
       autoHideSeconds: 20,
       animationIntensity: 'full',
       widgetOpacity: 0.94,
@@ -210,6 +211,9 @@ export class ConfigStore {
       }
     }
     if (patch.appearance) {
+      if (patch.appearance.themeMode === 'light' || patch.appearance.themeMode === 'dark') {
+        next.appearance.themeMode = patch.appearance.themeMode
+      }
       if (typeof patch.appearance.autoHideSeconds === 'number') {
         next.appearance.autoHideSeconds = Math.max(0, Math.min(300, patch.appearance.autoHideSeconds))
       }
@@ -336,6 +340,10 @@ export class ConfigStore {
               : defaults.hotkeys.summonWidget
         },
         appearance: {
+          themeMode:
+            appearanceRaw.themeMode === 'light' || appearanceRaw.themeMode === 'dark'
+              ? appearanceRaw.themeMode
+              : defaults.appearance.themeMode,
           autoHideSeconds:
             typeof appearanceRaw.autoHideSeconds === 'number'
               ? appearanceRaw.autoHideSeconds

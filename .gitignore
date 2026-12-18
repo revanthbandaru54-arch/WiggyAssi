@@ -1,6 +1,8 @@
 node_modules/
+web/node_modules/
 out/
 dist/
+web/dist/
 logs/
 *.log
 npm-debug.log*

@@ -318,6 +318,7 @@ if (!singleInstance) {
 
       const config = configStore.update(patch)
       providerManager.syncInitialStatus()
+      windowManager?.syncThemeBackground()
       windowManager?.broadcastToAll('config:updated', config)
       windowManager?.broadcastWidgetState()
       trayManager?.refreshMenu()

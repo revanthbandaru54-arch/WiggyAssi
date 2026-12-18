@@ -2,8 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+[data-theme='dark'] {
   color-scheme: dark;
+  --app-bg: #111113;
+  --app-sidebar: #161619;
+  --app-surface: #1b1b1f;
+  --app-surface-subtle: #141418;
+  --app-surface-hover: #232329;
+  --app-border: rgba(255, 255, 255, 0.09);
+  --app-border-strong: rgba(255, 255, 255, 0.22);
+  --app-text: #f4f4f5;
+  --app-text-secondary: #a1a1aa;
+  --app-text-muted: #71717a;
+  --app-primary-bg: #f4f4f5;
+  --app-primary-fg: #111113;
+  --app-accent-tint: rgba(255, 255, 255, 0.08);
+  --app-widget-bg: 24, 24, 28;
+  --app-code-bg: #131317;
+  --app-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 26px -14px rgba(0, 0, 0, 0.7);
+  --app-shadow-strong: 0 4px 16px rgba(0, 0, 0, 0.45), 0 20px 44px -16px rgba(0, 0, 0, 0.85);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --app-bg: #f7f7f8;
+  --app-sidebar: #f1f2f4;
+  --app-surface: #ffffff;
+  --app-surface-subtle: #f4f4f6;
+  --app-surface-hover: #e9eaee;
+  --app-border: rgba(15, 23, 42, 0.09);
+  --app-border-strong: rgba(15, 23, 42, 0.22);
+  --app-text: #111827;
+  --app-text-secondary: #52525b;
+  --app-text-muted: #71717a;
+  --app-primary-bg: #18181b;
+  --app-primary-fg: #ffffff;
+  --app-accent-tint: rgba(15, 23, 42, 0.06);
+  --app-widget-bg: 255, 255, 255;
+  --app-code-bg: #f4f4f6;
+  --app-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 24px -12px rgba(15, 23, 42, 0.14);
+  --app-shadow-strong: 0 4px 14px rgba(15, 23, 42, 0.08), 0 20px 40px -14px rgba(15, 23, 42, 0.18);
 }
 
 html,
@@ -16,32 +55,43 @@ body,
 }
 
 body.mode-dashboard {
-  background-color: #080b12;
-  color: #e2e8f0;
+  background-color: var(--app-bg);
+  color: var(--app-text);
   overflow: hidden;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 html.mode-widget,
 body.mode-widget,
 body.mode-widget #root {
   background: transparent !important;
+  color: var(--app-text);
   overflow: hidden;
   user-select: none;
 }
 
-/* Clean HUD glass surface */
+/* Native Ollama / Wispr Flow clean surface panels */
 .hud-panel {
-  background: rgba(15, 20, 31, 0.88);
-  backdrop-filter: blur(18px) saturate(135%);
-  border: 1px solid rgba(56, 189, 248, 0.16);
+  background: var(--app-surface);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow);
 }
 
 .hud-panel-solid {
-  background: #0f141f;
-  border: 1px solid rgba(56, 189, 248, 0.16);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-/* Subtle obsidian scrollbars */
+.wispr-pill {
+  background-color: rgba(var(--app-widget-bg), var(--widget-opacity, 0.94));
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+  box-shadow: var(--app-shadow);
+}
+
+/* Subtle neutral scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -52,10 +102,125 @@ body.mode-widget #root {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(56, 189, 248, 0.18);
+  background: var(--app-border-strong);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(56, 189, 248, 0.34);
+  background: var(--app-text-muted);
+}
+
+/* Minimalistic Ollama/Wispr adaptive normalization across shared & legacy utility classes */
+.bg-obsidian,
+.bg-\[\#080B12\],
+.bg-\[\#080B12\]\/70,
+.bg-\[\#0A0E17\],
+.bg-\[\#0B1019\],
+.bg-\[\#0B101B\]\/85 {
+  background-color: var(--app-surface-subtle) !important;
+}
+
+.bg-\[\#0F141F\],
+.bg-\[\#0F141F\]\/80 {
+  background-color: var(--app-surface) !important;
+}
+
+.border-sky-400\/10,
+.border-sky-400\/15,
+.border-sky-400\/20,
+.border-sky-400\/25,
+.border-sky-400\/30 {
+  border-color: var(--app-border) !important;
+}
+
+.border-sky-400\/35,
+.border-sky-400\/40,
+.border-sky-400\/45,
+.border-sky-400\/50,
+.border-sky-400\/60,
+.border-sky-400 {
+  border-color: var(--app-border-strong) !important;
+}
+
+.bg-sky-400 {
+  background-color: var(--app-primary-bg) !important;
+  color: var(--app-primary-fg) !important;
+}
+
+.bg-sky-400:hover,
+.hover\:bg-sky-300:hover {
+  opacity: 0.9;
+}
+
+.bg-sky-400 .text-slate-950,
+.text-slate-950 {
+  color: var(--app-primary-fg) !important;
+}
+
+.bg-sky-400\/10,
+.bg-sky-400\/15,
+.bg-sky-400\/20,
+.bg-sky-400\/25 {
+  background-color: var(--app-accent-tint) !important;
+}
+
+.hover\:bg-sky-400\/5:hover,
+.hover\:bg-sky-400\/10:hover,
+.hover\:bg-sky-400\/15:hover,
+.hover\:bg-sky-400\/20:hover,
+.hover\:bg-sky-400\/25:hover,
+.hover\:bg-sky-400\/30:hover {
+  background-color: var(--app-surface-hover) !important;
+}
+
+.text-slate-50,
+.text-slate-100,
+.text-slate-200,
+.text-sky-50,
+.text-sky-100,
+.text-sky-200 {
+  color: var(--app-text) !important;
+}
+
+.text-slate-300,
+.text-slate-400,
+.text-sky-300,
+.text-sky-300\/85,
+.text-sky-300\/80,
+.text-sky-400 {
+  color: var(--app-text-secondary) !important;
+}
+
+.text-slate-500 {
+  color: var(--app-text-muted) !important;
+}
+
+.bg-slate-700 {
+  background-color: var(--app-border-strong) !important;
+}
+
+/* Preserve readable status badge contrast in Light Mode */
+[data-theme='light'] .text-emerald-200,
+[data-theme='light'] .text-emerald-300 {
+  color: #047857 !important;
+}
+
+[data-theme='light'] .text-amber-200,
+[data-theme='light'] .text-amber-300 {
+  color: #b45309 !important;
+}
+
+[data-theme='light'] .text-rose-200,
+[data-theme='light'] .text-rose-300 {
+  color: #be123c !important;
+}
+
+[data-theme='light'] option {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+}
+
+[data-theme='dark'] option {
+  background-color: #1b1b1f !important;
+  color: #f4f4f5 !important;
 }

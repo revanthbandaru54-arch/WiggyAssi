@@ -9,6 +9,8 @@ export type AssistantStatus = 'ready' | 'thinking' | 'offline' | 'error'
 
 export type AnimationIntensity = 'full' | 'subtle' | 'reduced'
 
+export type ThemeMode = 'light' | 'dark'
+
 export type DashboardTab = 'command' | 'characters' | 'settings' | 'history' | 'appearance'
 
 export interface ModelPreset {
@@ -56,6 +58,7 @@ export interface HotkeyConfig {
 }
 
 export interface AppearanceConfig {
+  themeMode: ThemeMode
   autoHideSeconds: number
   animationIntensity: AnimationIntensity
   widgetOpacity: number

@@ -1,4 +1,4 @@
-export type BaseArchetype = 'spidey' | 'doom' | 'jarvis' | 'nova'
+export type BaseArchetype = 'spidey' | 'doom' | 'jarvis' | 'nova' | 'aegis'
 
 export type DspPresetId =
   | 'youthful'
@@ -248,6 +248,21 @@ export const BUILT_IN_CHARACTERS: CharacterDefinition[] = [
       'Respond with crisp, warm, energetic futuristic clarity—like a cheerful cybernetic co-pilot.',
     sampleLine:
       'Hi there! Neural link active—ready to tackle anything on your screen.',
+    builtIn: true
+  },
+  {
+    id: 'aegis',
+    name: 'Aegis',
+    title: 'Autonomous Orbital Core',
+    tagline: 'Modern pearl-and-charcoal sculpted mascot with smooth cyan optics & crimson trim',
+    archetype: 'aegis',
+    accentHex: '#7DD3FC',
+    voiceId: 'john',
+    dspPreset: 'studio',
+    placeholder: 'Ask Aegis…',
+    personaPrompt:
+      'Respond with composed, modern editorial clarity—concise, thoughtful, and technically exact.',
+    sampleLine: 'Aegis core online. Smooth telemetry and voice clarity standing by.',
     builtIn: true
   }
 ]

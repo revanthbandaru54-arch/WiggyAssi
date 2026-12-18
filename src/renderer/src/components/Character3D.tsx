@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { BaseArchetype } from '@shared/characters'
+import { AegisMascot } from './AegisMascot'
 
 export type CharacterAnimMode = 'idle' | 'listening' | 'thinking' | 'speaking'
 
@@ -207,7 +208,7 @@ function createNovaVisorTexture(
   return pixelTex(canvas)
 }
 
-export const Character3D: React.FC<Character3DProps> = ({
+const RetroCharacter3D: React.FC<Character3DProps> = ({
   archetype,
   accentHex = '#38BDF8',
   mode,
@@ -1320,4 +1321,27 @@ export const Character3D: React.FC<Character3DProps> = ({
       className={`relative ${dims} select-none ${className}`}
     />
   )
+}
+
+export const Character3D: React.FC<Character3DProps> = (props) => {
+  if (props.archetype === 'aegis') {
+    return (
+      <AegisMascot
+        state={props.mode}
+        audioLevel={props.audioLevel}
+        speakingLevel={props.speakingLevel}
+        reducedMotion={props.reducedMotion}
+        accentHex={props.accentHex}
+        size={props.size}
+        onPointerDown={props.onPointerDown}
+        onPointerMove={props.onPointerMove}
+        onPointerUp={props.onPointerUp}
+        onPointerCancel={props.onPointerCancel}
+        className={props.className}
+        title={props.title}
+      />
+    )
+  }
+
+  return <RetroCharacter3D {...props} />
 }

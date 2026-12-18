@@ -270,6 +270,12 @@ export class WindowManager {
     this.onStateChangedCallback?.(state)
   }
 
+  public syncThemeBackground(): void {
+    if (!this.dashboardWin || this.dashboardWin.isDestroyed()) return
+    const theme = this.configStore.getConfig().appearance.themeMode
+    this.dashboardWin.setBackgroundColor(theme === 'light' ? '#F7F7F8' : '#111113')
+  }
+
   public repositionWidget(): void {
     if (!this.widgetWin || this.widgetWin.isDestroyed()) return
     const cfg = this.configStore.getConfig()
@@ -337,6 +343,7 @@ export class WindowManager {
   }
 
   private createDashboardWindow(showOnReady = false): void {
+    const theme = this.configStore.getConfig().appearance.themeMode
     this.dashboardWin = new BrowserWindow({
       width: 1240,
       height: 800,
@@ -344,7 +351,7 @@ export class WindowManager {
       minHeight: 640,
       show: false,
       autoHideMenuBar: true,
-      backgroundColor: '#080B12',
+      backgroundColor: theme === 'light' ? '#F7F7F8' : '#111113',
       title: 'WiggyAssi',
       icon: createJarvisIcon(),
       webPreferences: {
