@@ -1,5 +1,5 @@
 import path from 'path'
-import { app, BrowserWindow, screen } from 'electron'
+import { app, BrowserWindow, globalShortcut, screen } from 'electron'
 import { DashboardTab, WidgetRuntimeState } from '@shared/types'
 import { ConfigStore } from './configStore'
 import { clampWidgetPosition } from './providers/streamUtils'
@@ -18,6 +18,7 @@ export class WindowManager {
   private isBusy = false
   private isHiding = false
   private typingFocusActive = false
+  private escapeShortcutRegistered = false
   private hideFallbackTimer: NodeJS.Timeout | null = null
 
   private isDragging = false
@@ -114,12 +115,14 @@ export class WindowManager {
       this.widgetWin.setAlwaysOnTop(true, 'screen-saver')
       this.widgetWin.focus()
     }
+    this.registerEscapeShortcut()
     this.widgetWin.webContents.send('widget:play-enter')
     this.broadcastWidgetState()
   }
 
   public requestHideWidget(): void {
     if (!this.widgetWin || this.widgetWin.isDestroyed() || !this.widgetWin.isVisible()) {
+      this.unregisterEscapeShortcut()
       return
     }
     if (this.isHiding) return
@@ -127,6 +130,7 @@ export class WindowManager {
     this.isHiding = true
     this.isDragging = false
     this.typingFocusActive = false
+    this.unregisterEscapeShortcut()
     this.widgetWin.webContents.send('widget:play-exit')
 
     if (this.hideFallbackTimer) {
@@ -146,6 +150,7 @@ export class WindowManager {
     this.isHiding = false
     this.isDragging = false
     this.typingFocusActive = false
+    this.unregisterEscapeShortcut()
     if (this.widgetWin && !this.widgetWin.isDestroyed()) {
       if (this.widgetWin.isVisible()) {
         this.widgetWin.hide()
@@ -154,6 +159,28 @@ export class WindowManager {
       this.widgetWin.setFocusable(!focusSafe)
     }
     this.broadcastWidgetState()
+  }
+
+  private registerEscapeShortcut(): void {
+    if (this.escapeShortcutRegistered) return
+    try {
+      if (globalShortcut.isRegistered('Escape')) return
+      this.escapeShortcutRegistered = globalShortcut.register('Escape', () => {
+        this.requestHideWidget()
+      })
+    } catch {
+      this.escapeShortcutRegistered = false
+    }
+  }
+
+  public unregisterEscapeShortcut(): void {
+    if (!this.escapeShortcutRegistered) return
+    this.escapeShortcutRegistered = false
+    try {
+      globalShortcut.unregister('Escape')
+    } catch {
+      // Ignore unregister errors during teardown
+    }
   }
 
   public setTypingFocus(enabled: boolean): WidgetRuntimeState {
@@ -402,6 +429,10 @@ export class WindowManager {
       ) {
         this.requestHideWidget()
       }
+    })
+
+    this.widgetWin.on('closed', () => {
+      this.unregisterEscapeShortcut()
     })
 
     this.loadRoute(this.widgetWin, 'widget')

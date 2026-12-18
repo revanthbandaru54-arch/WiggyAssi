@@ -408,6 +408,7 @@ if (!singleInstance) {
 
   app.on('before-quit', () => {
     windowManager?.setQuitting(true)
+    windowManager?.unregisterEscapeShortcut()
     globalShortcut.unregisterAll()
     trayManager?.destroy()
   })

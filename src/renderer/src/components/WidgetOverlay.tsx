@@ -975,11 +975,7 @@ export const WidgetOverlay: React.FC = () => {
                 closeTextInput()
                 window.jarvisAPI.widget.dismiss()
               }}
-              title={
-                focusSafe
-                  ? `Dismiss (${config?.hotkeys.summonWidget ?? 'Alt+Space'})`
-                  : 'Dismiss (Esc)'
-              }
+              title={`Dismiss (Esc · ${config?.hotkeys.summonWidget ?? 'Alt+Space'})`}
               className="rounded-full p-1 text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-300"
             >
               <X className="h-3 w-3" />

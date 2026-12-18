@@ -24,7 +24,7 @@
 ## Key Features
 
 - **3D Companions (`Three.js`)**: Choose between **Spidey**, **Dr. Doom**, **J.A.R.V.I.S. Core**, **Nova**, and the sleek industrial **Aegis** mascot, or build your own **Custom Character** inside the Dashboard with live preview animation modes (`Idle`, `Mic`, `Think`, `Act`).
-- **Focus-Safe ("Tab-Change Proof") Overlay (`showInactive` + `WS_EX_NOACTIVATE`)**: Summoning via hotkey, voice listening, live transcript, streaming, TTS playback, dragging, and button clicks keep your active browser tab or app focused (`0` `window.blur` or tab-switch events), with explicit opt-in typing focus and a 1-click `Ctrl+Shift+Space` preset.
+- **Focus-Safe ("Tab-Change Proof") Overlay (`showInactive` + `WS_EX_NOACTIVATE`)**: Summoning via hotkey, voice listening, live transcript, streaming, TTS playback, dragging, and button clicks keep your active browser tab or app focused (`0` `window.blur` or tab-switch events), with dynamic `Esc` instant exit while visible, explicit opt-in typing focus, and a 1-click `Ctrl+Shift+Space` preset.
 - **Minimal Light & Dark Mode UI**: Ollama Desktop / Wispr Flow-inspired minimalist interface with a synchronized 1-click Light/Dark theme switch across both the Dashboard and floating widget.
 - **Gemini Voice Mode Live Transcription**: Watch your exact spoken words appear word-by-word in real time (`You're speaking · Live`) as you talk via rolling VAD snapshots, with automatic silence detection and seamless fallback.
 - **Natural Offline Neural Voices (`Piper MIT` + Public Domain ONNX)**:
