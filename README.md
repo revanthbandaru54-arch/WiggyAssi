@@ -23,14 +23,16 @@
 
 ## Key Features
 
-- **Retro 3D Companions (`Three.js`)**: Choose between **Spidey**, **Dr. Doom**, **J.A.R.V.I.S. Core**, and **Nova**, or build your own **Custom Character** inside the Dashboard with live preview animation modes (`Idle`, `Mic`, `Think`, `Act`).
+- **3D Companions (`Three.js`)**: Choose between **Spidey**, **Dr. Doom**, **J.A.R.V.I.S. Core**, **Nova**, and the sleek industrial **Aegis** mascot, or build your own **Custom Character** inside the Dashboard with live preview animation modes (`Idle`, `Mic`, `Think`, `Act`).
+- **Focus-Safe ("Tab-Change Proof") Overlay (`showInactive` + `WS_EX_NOACTIVATE`)**: Summoning via hotkey, voice listening, live transcript, streaming, TTS playback, dragging, and button clicks keep your active browser tab or app focused (`0` `window.blur` or tab-switch events), with explicit opt-in typing focus and a 1-click `Ctrl+Shift+Space` preset.
+- **Minimal Light & Dark Mode UI**: Ollama Desktop / Wispr Flow-inspired minimalist interface with a synchronized 1-click Light/Dark theme switch across both the Dashboard and floating widget.
 - **Gemini Voice Mode Live Transcription**: Watch your exact spoken words appear word-by-word in real time (`You're speaking · Live`) as you talk via rolling VAD snapshots, with automatic silence detection and seamless fallback.
 - **Natural Offline Neural Voices (`Piper MIT` + Public Domain ONNX)**:
   - Runs 100% locally using MIT-licensed **Piper** and audited Public Domain / CC0 neural voice models (`bryce`, `norman`, `john`, `ljspeech`) — plus custom `.onnx` import and 1-click catalog downloads.
   - Abbreviation-safe streaming sentence chunker (`extractSpeakableChunk`), parallel next-sentence prefetching, native `--length_scale` prosody control, and Web Audio EQ + `DynamicsCompressorNode` limiter.
   - Word-by-word **`Spoken Out · Live Caption`** highlights synced to audio playback.
 - **Siri-Behavior Overlay + Lock/Unlock Positioning (`Alt+Space` / `Ctrl+Shift+Space`)**:
-  - Hidden typing textbox unless you click the 3D character.
+  - Click the 3D character for voice listening in Focus-Safe mode, or click **Type** / the Keyboard icon when you explicitly want to type.
   - **Position Lock / Unlock** via hover micro-controls, tray menu, or Dashboard with DPI-safe pointer-capture dragging and snap-to-corner reset.
   - Per-activation Gemini-style sessions: each widget summon starts clean with zero stale text from prior sessions.
 - **Multi-Provider AI & Windows DPAPI Security**:
