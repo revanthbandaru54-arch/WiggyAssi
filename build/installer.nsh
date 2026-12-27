@@ -12,7 +12,7 @@
 
   !macro customWelcomePage
     !define MUI_WELCOMEPAGE_TITLE "WiggyAssi Studio · On-Device Multilingual AI"
-    !define MUI_WELCOMEPAGE_TEXT "Welcome to the WiggyAssi Setup Wizard.$\r$\n$\r$\nThis all-in-one installer bundles:$\r$\n  • On-device Whisper Speech Recognition (English, Telugu, Hindi)$\r$\n  • Studio-grade Piper Neural Voices (HQ English, Telugu & Hindi)$\r$\n  • Built-in llama.cpp Local AI Runtime & Focus-Safe Overlay$\r$\n$\r$\nNext, you can choose your preferred Whisper speech model tier and finish inside our interactive Setup Studio."
+    !define MUI_WELCOMEPAGE_TEXT "Welcome to the WiggyAssi Setup Wizard.$\r$\n$\r$\nThis lightweight installer sets up:$\r$\n  • On-device Whisper Speech Recognition (downloaded on demand in your chosen tier)$\r$\n  • Studio-grade Piper Neural Voices (HQ English, Telugu & Hindi)$\r$\n  • Built-in llama.cpp Local AI Runtime & Focus-Safe Overlay$\r$\n$\r$\nNext, pick which Whisper speech model tier to download from the internet inside our interactive Setup Studio."
     !insertmacro MUI_PAGE_WELCOME
   !macroend
 
@@ -22,29 +22,29 @@
 
   !macro customHeader
     Function WhisperTierPageCreate
-      !insertmacro MUI_HEADER_TEXT "On-Device Whisper Speech Model" "Select the speech recognition tier to configure with WiggyAssi"
+      !insertmacro MUI_HEADER_TEXT "On-Device Whisper Speech Model" "Select which Whisper speech tier to download from the internet"
       nsDialogs::Create 1018
       Pop $WhisperDialog
       ${If} $WhisperDialog == error
         Abort
       ${EndIf}
 
-      ${NSD_CreateLabel} 0 0 100% 24u "Choose your default Whisper STT tier. Studio Pro is pre-bundled offline — other tiers can be downloaded in the interactive Setup Studio immediately after install."
+      ${NSD_CreateLabel} 0 0 100% 24u "Whisper files are NOT bundled in this installer to keep it fast and lightweight. Your chosen Whisper engine and model tier will download from the internet inside Setup Studio after installation."
       Pop $0
 
-      ${NSD_CreateRadioButton} 8u 28u 100% 18u "Studio Pro — Large v3 Turbo Q5 (547 MB · Pre-Bundled Offline · Recommended)"
+      ${NSD_CreateRadioButton} 8u 28u 100% 18u "Studio Pro — Large v3 Turbo Q5 (547 MB · Recommended · Downloads in Setup Studio)"
       Pop $RadioTurbo
 
-      ${NSD_CreateRadioButton} 8u 52u 100% 18u "Fast — Whisper Base (142 MB · Lightweight · Downloaded in Setup Studio)"
+      ${NSD_CreateRadioButton} 8u 52u 100% 18u "Fast — Whisper Base (142 MB · Lightweight · Downloads in Setup Studio)"
       Pop $RadioBase
 
-      ${NSD_CreateRadioButton} 8u 76u 100% 18u "Balanced — Whisper Small (466 MB · Everyday Dictation · Setup Studio)"
+      ${NSD_CreateRadioButton} 8u 76u 100% 18u "Balanced — Whisper Small (466 MB · Everyday Dictation · Downloads in Setup Studio)"
       Pop $RadioSmall
 
-      ${NSD_CreateRadioButton} 8u 100u 100% 18u "Ultra Max — Large v3 Full Q5 (1.08 GB · Max Indic Precision · Setup Studio)"
+      ${NSD_CreateRadioButton} 8u 100u 100% 18u "Ultra Max — Large v3 Full Q5 (1.08 GB · Max Indic Precision · Downloads in Setup Studio)"
       Pop $RadioUltra
 
-      ${NSD_CreateRadioButton} 8u 124u 100% 18u "Cloud STT Only — Skip local Whisper model (saves 547 MB disk space)"
+      ${NSD_CreateRadioButton} 8u 124u 100% 18u "Cloud STT Only — Skip Local Whisper (0 MB download)"
       Pop $RadioCloud
 
       ${NSD_Check} $RadioTurbo
@@ -77,13 +77,9 @@
       StrCpy $SelectedWhisperTier "large-v3-turbo-q5_0"
     ${EndIf}
 
-    CreateDirectory "$INSTDIR\resources\whisper"
-    FileOpen $0 "$INSTDIR\resources\whisper\installer-choice.json" w
+    CreateDirectory "$APPDATA\wiggyassi"
+    FileOpen $0 "$APPDATA\wiggyassi\installer-choice.json" w
     FileWrite $0 '{"selectedTier":"$SelectedWhisperTier","pendingWizard":true}'
     FileClose $0
-
-    ${If} $SelectedWhisperTier == "cloud"
-      Delete "$INSTDIR\resources\whisper\models\ggml-large-v3-turbo-q5_0.bin"
-    ${EndIf}
   !macroend
 !endif

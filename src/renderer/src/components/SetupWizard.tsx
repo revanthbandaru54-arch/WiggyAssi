@@ -98,7 +98,7 @@ export const SetupWizard: React.FC = () => {
     }
 
     const chosen = models.find((m) => m.id === selectedTier)
-    if (chosen?.installed) {
+    if (chosen?.installed && setupState?.whisperBinaryReady) {
       const sel = await window.jarvisAPI.whisper.selectModel(selectedTier)
       if (!sel.ok) {
         setErrorMsg(sel.error || 'Failed to activate Whisper model.')
@@ -116,15 +116,22 @@ export const SetupWizard: React.FC = () => {
       totalBytes: (chosen?.sizeMb ?? 500) * 1048576,
       percent: 1,
       speedMbps: 0,
-      status: 'downloading'
+      status: 'downloading',
+      stage: setupState?.whisperBinaryReady
+        ? `Downloading ${chosen?.name ?? selectedTier}…`
+        : 'Downloading Whisper engine (whisper.cpp)…'
     })
     const res = await window.jarvisAPI.whisper.downloadModel(selectedTier)
     if (res.ok) {
-      const refreshed = await window.jarvisAPI.whisper.listModels()
+      const [refreshed, nextState] = await Promise.all([
+        window.jarvisAPI.whisper.listModels(),
+        window.jarvisAPI.setup.getState()
+      ])
       setModels(refreshed)
+      setSetupState(nextState)
       setStep(2)
     } else if (res.error !== 'Canceled') {
-      setErrorMsg(res.error || 'Download failed. You can pick Studio Pro (bundled) or retry.')
+      setErrorMsg(res.error || 'Download failed. Check your internet connection or pick Cloud STT Only.')
     }
     setDownloading(false)
   }
@@ -377,16 +384,22 @@ export const SetupWizard: React.FC = () => {
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {[
-                    { name: 'Whisper', ok: setupState?.whisperBinaryReady },
-                    { name: 'Piper', ok: setupState?.piperReady },
-                    { name: 'llama.cpp', ok: setupState?.llamaReady }
+                    {
+                      name: setupState?.whisperBinaryReady ? 'Whisper' : 'Whisper (Online)',
+                      ok: setupState?.whisperBinaryReady,
+                      online: !setupState?.whisperBinaryReady
+                    },
+                    { name: 'Piper', ok: setupState?.piperReady, online: false },
+                    { name: 'llama.cpp', ok: setupState?.llamaReady, online: false }
                   ].map((eng) => (
                     <span
                       key={eng.name}
                       className={`rounded-md border px-2 py-0.5 font-mono text-[10px] ${
                         eng.ok
                           ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
-                          : 'border-white/10 bg-white/5 text-slate-400'
+                          : eng.online
+                            ? 'border-sky-400/30 bg-sky-500/15 text-sky-200'
+                            : 'border-white/10 bg-white/5 text-slate-400'
                       }`}
                     >
                       {eng.name}
@@ -412,8 +425,8 @@ export const SetupWizard: React.FC = () => {
                 Choose Your On-Device Whisper Model
               </h2>
               <p className="text-xs text-slate-400">
-                Select the speech recognition tier that fits your speed and accuracy needs.
-                <strong className="text-sky-200"> Studio Pro</strong> is pre-bundled offline.
+                Select the speech recognition tier to download from the internet.
+                <strong className="text-sky-200"> Studio Pro</strong> is recommended for Telugu, Hindi &amp; English.
               </p>
             </div>
 
@@ -541,7 +554,7 @@ export const SetupWizard: React.FC = () => {
                 <div className="mb-2 flex items-center justify-between text-xs">
                   <span className="inline-flex items-center gap-2 font-medium text-sky-100">
                     <Download className="h-4 w-4 animate-bounce text-sky-400" />
-                    Downloading {chosenModel?.name ?? selectedTier}…
+                    {progress.stage || `Downloading ${chosenModel?.name ?? selectedTier}…`}
                   </span>
                   <div className="flex items-center gap-3 font-mono text-[11px] text-sky-200">
                     <span>
@@ -827,7 +840,7 @@ export const SetupWizard: React.FC = () => {
               onClick={() => void handleTierAction()}
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-sky-500 to-cyan-400 px-5 py-2.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.4)] transition hover:brightness-110 disabled:opacity-50"
             >
-              {selectedTier === 'cloud' || chosenModel?.installed ? (
+              {selectedTier === 'cloud' || (chosenModel?.installed && setupState?.whisperBinaryReady) ? (
                 <>
                   <Mic className="h-3.5 w-3.5" />
                   <span>Use Selected Tier</span>

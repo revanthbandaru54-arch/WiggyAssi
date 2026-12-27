@@ -82,10 +82,11 @@ export const WHISPER_MODEL_CATALOG: WhisperModelCatalogItem[] = [
     speedScore: 88,
     accuracyScore: 95,
     indicRating: 'Great Telugu, Hindi & English',
-    summary: 'Pre-bundled offline in Setup. Best balance of blazing speed and high multilingual accuracy.',
+    summary:
+      'Best balance of blazing speed and high multilingual accuracy for Telugu, Hindi & English. Downloaded from the internet on demand.',
     downloadUrl:
       'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin',
-    bundled: true,
+    bundled: false,
     recommended: true
   },
   {
@@ -406,6 +407,7 @@ export interface WhisperDownloadProgress {
   percent: number
   speedMbps: number
   status: 'downloading' | 'complete' | 'canceled' | 'error'
+  stage?: string
   error?: string
 }
 

@@ -109,16 +109,16 @@ describe('classifyHybridRoute', () => {
 })
 
 describe('WHISPER_MODEL_CATALOG', () => {
-  it('defines four tiers with exactly one recommended bundled model', () => {
+  it('defines four on-demand online tiers with Studio Pro recommended', () => {
     expect(WHISPER_MODEL_CATALOG.map((m) => m.id)).toEqual([
       'base',
       'small',
       'large-v3-turbo-q5_0',
       'large-v3-q5_0'
     ])
-    const bundled = WHISPER_MODEL_CATALOG.filter((m) => m.bundled)
-    expect(bundled).toHaveLength(1)
-    expect(bundled[0].id).toBe('large-v3-turbo-q5_0')
-    expect(bundled[0].recommended).toBe(true)
+    expect(WHISPER_MODEL_CATALOG.every((m) => m.bundled === false)).toBe(true)
+    const recommended = WHISPER_MODEL_CATALOG.filter((m) => m.recommended)
+    expect(recommended).toHaveLength(1)
+    expect(recommended[0].id).toBe('large-v3-turbo-q5_0')
   })
 })

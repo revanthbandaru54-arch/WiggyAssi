@@ -1,6 +1,6 @@
 {
   "name": "wiggyassi",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "WiggyAssi — Standalone Windows desktop AI assistant with Telugu/Hindi/English native voices, on-device Whisper STT, hybrid local+cloud AI (llama.cpp + Ollama + Gemini), hands-free barge-in, 3D companions, and native Studio Dashboard",
   "author": "Revanth Bandaru",
   "license": "MIT",

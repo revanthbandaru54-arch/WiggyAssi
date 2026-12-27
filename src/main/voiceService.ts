@@ -1,4 +1,4 @@
-import { ChildProcess, execFile, spawn } from 'child_process'
+import { ChildProcess, execFile, execFileSync, spawn } from 'child_process'
 import { randomUUID } from 'crypto'
 import fs from 'fs'
 import os from 'os'
@@ -51,8 +51,13 @@ export class VoiceService {
 
   constructor(private readonly configStore: ConfigStore) {}
 
+  public getUserWhisperRuntimeDir(): string {
+    return path.join(app.getPath('userData'), 'whisper-runtime')
+  }
+
   public resolveWhisperDir(): string {
     const candidates = [
+      this.getUserWhisperRuntimeDir(),
       process.env['PORTABLE_EXECUTABLE_DIR']
         ? path.join(process.env['PORTABLE_EXECUTABLE_DIR'], 'resources', 'whisper')
         : '',
@@ -66,7 +71,7 @@ export class VoiceService {
         return dir
       }
     }
-    return candidates[candidates.length - 1]
+    return candidates[0]
   }
 
   public getUserWhisperModelsDir(): string {
@@ -222,6 +227,171 @@ export class VoiceService {
     }
   }
 
+  private findFileRecursive(dir: string, names: string[]): string | null {
+    const lowerNames = new Set(names.map((n) => n.toLowerCase()))
+    const stack = [dir]
+    while (stack.length > 0) {
+      const cur = stack.pop()!
+      for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
+        const full = path.join(cur, entry.name)
+        if (entry.isDirectory()) {
+          stack.push(full)
+        } else if (lowerNames.has(entry.name.toLowerCase())) {
+          return full
+        }
+      }
+    }
+    return null
+  }
+
+  private async ensureWhisperBinary(
+    modelId: WhisperModelTierId,
+    onProgress: (progress: WhisperDownloadProgress) => void,
+    signal: AbortSignal
+  ): Promise<void> {
+    if (fs.existsSync(path.join(this.resolveWhisperDir(), 'whisper-cli.exe'))) {
+      return
+    }
+
+    const runtimeDir = this.getUserWhisperRuntimeDir()
+    fs.mkdirSync(runtimeDir, { recursive: true })
+    const zipTmp = path.join(runtimeDir, 'whisper-bin-x64.zip.tmp')
+    const zipPath = path.join(runtimeDir, 'whisper-bin-x64.zip')
+    const extractDir = path.join(runtimeDir, '_extract')
+
+    onProgress({
+      modelId,
+      receivedBytes: 0,
+      totalBytes: 12 * 1048576,
+      percent: 2,
+      speedMbps: 0,
+      status: 'downloading',
+      stage: 'Downloading Whisper engine (whisper.cpp)…'
+    })
+
+    let downloadUrl =
+      'https://github.com/ggml-org/whisper.cpp/releases/latest/download/whisper-bin-x64.zip'
+    try {
+      const apiRes = await fetch(
+        'https://api.github.com/repos/ggml-org/whisper.cpp/releases?per_page=10',
+        {
+          headers: {
+            'User-Agent': 'wiggyassi-setup',
+            Accept: 'application/vnd.github+json'
+          },
+          redirect: 'follow',
+          signal
+        }
+      )
+      if (apiRes.ok) {
+        const releases = (await apiRes.json()) as Array<{
+          assets?: Array<{ name: string; browser_download_url: string }>
+        }>
+        for (const release of Array.isArray(releases) ? releases : []) {
+          const assets = release.assets || []
+          const match =
+            assets.find((a) => /^whisper-bin-x64\.zip$/i.test(a.name)) ||
+            assets.find((a) => /^whisper-blas-bin-x64\.zip$/i.test(a.name)) ||
+            assets.find(
+              (a) => /bin-x64\.zip$/i.test(a.name) && !/cublas|cuda|opencl/i.test(a.name)
+            )
+          if (match) {
+            downloadUrl = match.browser_download_url
+            break
+          }
+        }
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') throw err
+      // Fall back to latest/download URL
+    }
+
+    try {
+      const res = await fetch(downloadUrl, {
+        headers: { 'User-Agent': 'wiggyassi-setup' },
+        redirect: 'follow',
+        signal
+      })
+      if (!res.ok || !res.body) {
+        throw new Error(`Whisper engine download failed (HTTP ${res.status})`)
+      }
+      const totalBytes = Number(res.headers.get('content-length') || 0) || 12 * 1048576
+      let receivedBytes = 0
+      const startedAt = Date.now()
+      let lastEmit = 0
+
+      const ws = fs.createWriteStream(zipTmp)
+      const reader = Readable.fromWeb(res.body as unknown as import('stream/web').ReadableStream)
+      reader.on('data', (chunk: Buffer) => {
+        receivedBytes += chunk.length
+        const now = Date.now()
+        if (now - lastEmit >= 120 || receivedBytes >= totalBytes) {
+          lastEmit = now
+          const elapsedSec = Math.max(0.1, (now - startedAt) / 1000)
+          onProgress({
+            modelId,
+            receivedBytes,
+            totalBytes,
+            percent: Math.min(95, Math.round((receivedBytes / totalBytes) * 100)),
+            speedMbps: Number(((receivedBytes / 1048576) / elapsedSec).toFixed(1)),
+            status: 'downloading',
+            stage: 'Downloading Whisper engine (whisper.cpp)…'
+          })
+        }
+      })
+
+      await finished(reader.pipe(ws))
+      fs.renameSync(zipTmp, zipPath)
+
+      onProgress({
+        modelId,
+        receivedBytes: totalBytes,
+        totalBytes,
+        percent: 98,
+        speedMbps: 0,
+        status: 'downloading',
+        stage: 'Extracting Whisper engine…'
+      })
+
+      fs.rmSync(extractDir, { recursive: true, force: true })
+      fs.mkdirSync(extractDir, { recursive: true })
+      execFileSync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          `Expand-Archive -Path '${zipPath.replace(/'/g, "''")}' -DestinationPath '${extractDir.replace(/'/g, "''")}' -Force`
+        ],
+        { windowsHide: true }
+      )
+
+      const foundExe = this.findFileRecursive(extractDir, ['whisper-cli.exe', 'main.exe'])
+      if (!foundExe) {
+        throw new Error('Could not locate whisper-cli.exe in downloaded archive.')
+      }
+      const binDir = path.dirname(foundExe)
+      for (const entry of fs.readdirSync(binDir, { withFileTypes: true })) {
+        if (entry.isFile() && /\.(exe|dll)$/i.test(entry.name)) {
+          fs.copyFileSync(path.join(binDir, entry.name), path.join(runtimeDir, entry.name))
+        }
+      }
+      const cliExe = path.join(runtimeDir, 'whisper-cli.exe')
+      const mainExe = path.join(runtimeDir, 'main.exe')
+      if (!fs.existsSync(cliExe) && fs.existsSync(mainExe)) {
+        fs.copyFileSync(mainExe, cliExe)
+      }
+    } finally {
+      try {
+        if (fs.existsSync(zipTmp)) fs.unlinkSync(zipTmp)
+        if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath)
+        if (fs.existsSync(extractDir)) fs.rmSync(extractDir, { recursive: true, force: true })
+      } catch {
+        // Ignore cleanup failure
+      }
+    }
+  }
+
   public async downloadWhisperModel(
     modelId: WhisperModelTierId,
     onProgress: (progress: WhisperDownloadProgress) => void
@@ -229,19 +399,6 @@ export class VoiceService {
     const item = WHISPER_MODEL_CATALOG.find((m) => m.id === modelId)
     if (!item) {
       return { ok: false, error: `Unknown Whisper model tier "${modelId}".` }
-    }
-
-    if (this.findModelFilePath(item.fileName)) {
-      this.configStore.update({ localLlm: { whisperModelId: modelId } })
-      onProgress({
-        modelId,
-        receivedBytes: item.sizeMb * 1048576,
-        totalBytes: item.sizeMb * 1048576,
-        percent: 100,
-        speedMbps: 0,
-        status: 'complete'
-      })
-      return { ok: true }
     }
 
     this.cancelWhisperDownload(modelId)
@@ -254,6 +411,21 @@ export class VoiceService {
     const tmp = `${dest}.tmp`
 
     try {
+      await this.ensureWhisperBinary(modelId, onProgress, controller.signal)
+
+      if (this.findModelFilePath(item.fileName)) {
+        this.configStore.update({ localLlm: { whisperModelId: modelId } })
+        onProgress({
+          modelId,
+          receivedBytes: item.sizeMb * 1048576,
+          totalBytes: item.sizeMb * 1048576,
+          percent: 100,
+          speedMbps: 0,
+          status: 'complete'
+        })
+        return { ok: true }
+      }
+
       const res = await fetch(item.downloadUrl, {
         redirect: 'follow',
         signal: controller.signal
@@ -281,7 +453,8 @@ export class VoiceService {
             totalBytes,
             percent: Math.min(99, Math.round((receivedBytes / totalBytes) * 100)),
             speedMbps: Number(((receivedBytes / 1048576) / elapsedSec).toFixed(1)),
-            status: 'downloading'
+            status: 'downloading',
+            stage: `Downloading ${item.name}…`
           })
         }
       })

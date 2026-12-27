@@ -5,6 +5,10 @@ Use `npm.cmd run version:record -- --type auto --title "..." --items "feat: ...;
 
 ---
 
+## [x] v2.3.1 — 2026-12-27 · Online Whisper Download in Setup Installer (Zero Bundled Whisper Files)
+- **feat:** Removed all Whisper binaries and models from WiggyAssi-Setup installer (~560 MB smaller) so Whisper runtime and the selected model tier download directly from the internet inside Setup Studio
+- **feat:** Added automatic whisper.cpp Windows x64 runtime download and extraction in VoiceService into userData/whisper-runtime alongside multi-tier model downloads
+
 ## [x] v2.3.0 — 2026-12-27 · All-In-One Windows Setup Installer with Bundled Whisper, Model Tier Picker & Eye-Catchy Setup Studio
 - **feat:** Added NSIS Windows Setup installer (WiggyAssi-Setup-2.3.0.exe) bundling on-device Whisper runtime + ggml-large-v3-turbo-q5_0.bin (547 MB), Piper TTS, all 10 verified voices, and llama.cpp with custom obsidian Cyber-Crest artwork and Whisper tier selection page
 - **feat:** Added eye-catchy frameless React Setup Studio (#setup) with hardware scan, 4-tier Whisper model picker + live downloader, voice audition buttons, and launch summary

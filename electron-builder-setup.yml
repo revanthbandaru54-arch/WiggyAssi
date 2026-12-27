@@ -8,14 +8,6 @@ files:
   - package.json
   - '!node_modules/**/*'
 extraResources:
-  - from: resources/whisper
-    to: resources/whisper
-    filter:
-      - whisper-cli.exe
-      - whisper.dll
-      - ggml*.dll
-      - SDL2.dll
-      - models/ggml-large-v3-turbo-q5_0.bin
   - from: resources/piper
     to: resources/piper
   - from: resources/llama
