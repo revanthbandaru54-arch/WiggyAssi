@@ -96,6 +96,8 @@ export const DSP_PRESETS: Record<DspPresetId, DspSettings> = {
   }
 }
 
+export type VoiceLanguage = 'en' | 'te' | 'hi'
+
 export interface OpenSourceCatalogVoice {
   id: string
   label: string
@@ -103,6 +105,8 @@ export interface OpenSourceCatalogVoice {
   baseUrl: string
   license: string
   description: string
+  language: VoiceLanguage
+  gender: 'male' | 'female'
   bundled: boolean
 }
 
@@ -114,6 +118,8 @@ export const OPEN_SOURCE_VOICE_CATALOG: OpenSourceCatalogVoice[] = [
     baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/bryce/medium',
     license: 'Public Domain',
     description: 'Clear, youthful US English male neural voice',
+    language: 'en',
+    gender: 'male',
     bundled: true
   },
   {
@@ -123,6 +129,8 @@ export const OPEN_SOURCE_VOICE_CATALOG: OpenSourceCatalogVoice[] = [
     baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/norman/medium',
     license: 'Public Domain (LibriVox)',
     description: 'Rich, commanding deep baritone US English male voice',
+    language: 'en',
+    gender: 'male',
     bundled: true
   },
   {
@@ -132,6 +140,8 @@ export const OPEN_SOURCE_VOICE_CATALOG: OpenSourceCatalogVoice[] = [
     baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/john/medium',
     license: 'Public Domain (LibriVox)',
     description: 'Balanced, crisp studio US English male voice',
+    language: 'en',
+    gender: 'male',
     bundled: true
   },
   {
@@ -142,6 +152,63 @@ export const OPEN_SOURCE_VOICE_CATALOG: OpenSourceCatalogVoice[] = [
       'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium',
     license: 'Public Domain (LibriVox)',
     description: 'Bright, articulate US English female neural voice',
+    language: 'en',
+    gender: 'female',
+    bundled: true
+  },
+  {
+    id: 'venkatesh',
+    label: 'Venkatesh · Native Telugu Male',
+    modelPrefix: 'te_IN-venkatesh-medium',
+    baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/te/te_IN/venkatesh/medium',
+    license: 'CC-BY-4.0 (AI4Bharat IndicVoices)',
+    description: 'Natural, expressive native Telugu male voice (తెలుగు)',
+    language: 'te',
+    gender: 'male',
+    bundled: true
+  },
+  {
+    id: 'padmavathi',
+    label: 'Padmavathi · Native Telugu Female',
+    modelPrefix: 'te_IN-padmavathi-medium',
+    baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/te/te_IN/padmavathi/medium',
+    license: 'CC-BY-4.0 (AI4Bharat IndicVoices)',
+    description: 'Warm, clear native Telugu female voice (తెలుగు)',
+    language: 'te',
+    gender: 'female',
+    bundled: true
+  },
+  {
+    id: 'rohan',
+    label: 'Rohan · Native Hindi Male',
+    modelPrefix: 'hi_IN-rohan-medium',
+    baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/rohan/medium',
+    license: 'IIT Madras IndicTTS (Royalty-Free)',
+    description: 'Crisp, balanced native Hindi male voice (हिन्दी)',
+    language: 'hi',
+    gender: 'male',
+    bundled: true
+  },
+  {
+    id: 'pratham',
+    label: 'Pratham · Expressive Hindi Male',
+    modelPrefix: 'hi_IN-pratham-medium',
+    baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/pratham/medium',
+    license: 'CC-BY-NC-SA 4.0 (AI4Bharat IndicNLP)',
+    description: 'Natural conversational Hindi male voice (हिन्दी)',
+    language: 'hi',
+    gender: 'male',
+    bundled: true
+  },
+  {
+    id: 'priyamvada',
+    label: 'Priyamvada · Native Hindi Female',
+    modelPrefix: 'hi_IN-priyamvada-medium',
+    baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/priyamvada/medium',
+    license: 'CC-BY-NC-SA 4.0 (AI4Bharat IndicNLP)',
+    description: 'Clear, melodic native Hindi female voice (हिन्दी)',
+    language: 'hi',
+    gender: 'female',
     bundled: true
   },
   {
@@ -151,6 +218,8 @@ export const OPEN_SOURCE_VOICE_CATALOG: OpenSourceCatalogVoice[] = [
     baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/kristin/medium',
     license: 'Public Domain (LibriVox)',
     description: 'Expressive public-domain US female narrator voice',
+    language: 'en',
+    gender: 'female',
     bundled: false
   },
   {
@@ -160,6 +229,8 @@ export const OPEN_SOURCE_VOICE_CATALOG: OpenSourceCatalogVoice[] = [
     baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/danny/low',
     license: 'Public Domain (LibriVox)',
     description: 'Ultra-low-latency public-domain US male voice',
+    language: 'en',
+    gender: 'male',
     bundled: false
   }
 ]
@@ -288,4 +359,37 @@ export function resolveCharacter(
     dspPreset: patch.dspPreset || base.dspPreset,
     rateOverride: patch.rateOverride ?? base.rateOverride
   }
+}
+
+export function detectSpeechLanguage(text: string): VoiceLanguage {
+  if (!text) return 'en'
+  const teluguCount = (text.match(/[\u0C00-\u0C7F]/g) ?? []).length
+  const hindiCount = (text.match(/[\u0900-\u097F]/g) ?? []).length
+  if (teluguCount >= 2 && teluguCount >= hindiCount) return 'te'
+  if (hindiCount >= 2 && hindiCount > teluguCount) return 'hi'
+  return 'en'
+}
+
+export function resolveVoiceForLanguage(
+  character: Pick<CharacterDefinition, 'id' | 'voiceId'>,
+  lang: VoiceLanguage,
+  prefs?: { teluguVoiceId?: string; hindiVoiceId?: string }
+): string {
+  if (lang === 'te') {
+    const custom = prefs?.teluguVoiceId?.trim()
+    if (custom) {
+      if (character.id === 'nova' && custom === 'venkatesh') return 'padmavathi'
+      return custom
+    }
+    return character.id === 'nova' ? 'padmavathi' : 'venkatesh'
+  }
+  if (lang === 'hi') {
+    const custom = prefs?.hindiVoiceId?.trim()
+    if (custom) {
+      if (character.id === 'nova' && (custom === 'pratham' || custom === 'rohan')) return 'priyamvada'
+      return custom
+    }
+    return character.id === 'nova' ? 'priyamvada' : 'pratham'
+  }
+  return character.voiceId
 }

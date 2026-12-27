@@ -11,7 +11,21 @@ export type AnimationIntensity = 'full' | 'subtle' | 'reduced'
 
 export type ThemeMode = 'light' | 'dark'
 
-export type DashboardTab = 'command' | 'characters' | 'settings' | 'history' | 'appearance'
+export type LanguageMode = 'auto' | 'en' | 'te' | 'hi'
+
+export type SpeechLanguage = 'en' | 'te' | 'hi'
+
+export type AiRoutingMode = 'hybrid' | 'local' | 'cloud'
+
+export type LocalRuntimeType = 'builtin' | 'ollama'
+
+export type DashboardTab =
+  | 'command'
+  | 'models'
+  | 'characters'
+  | 'settings'
+  | 'history'
+  | 'appearance'
 
 export interface ModelPreset {
   id: string
@@ -57,6 +71,13 @@ export interface HotkeyConfig {
   summonWidget: string
 }
 
+export interface LocalLlmConfig {
+  runtime: LocalRuntimeType
+  activeModelId: string
+  port: number
+  threads: number
+}
+
 export interface AppearanceConfig {
   themeMode: ThemeMode
   autoHideSeconds: number
@@ -68,6 +89,12 @@ export interface AppearanceConfig {
   autoListenOnSummon: boolean
   speakReplies: boolean
   focusSafeOverlay: boolean
+  languageMode: LanguageMode
+  teluguVoiceId: string
+  hindiVoiceId: string
+  continuousConversation: boolean
+  bargeInEnabled: boolean
+  preferLocalStt: boolean
   activeCharacter: string
   useCharacterPersona: boolean
   customCharacters: CharacterDefinition[]
@@ -76,6 +103,8 @@ export interface AppearanceConfig {
 
 export interface AppConfig {
   activeProvider: ProviderType
+  aiRoutingMode: AiRoutingMode
+  localLlm: LocalLlmConfig
   systemPrompt: string
   gemini: GeminiConfig
   ollama: OllamaConfig
@@ -102,6 +131,8 @@ export interface PublicCustomProviderConfig {
 
 export interface PublicConfig {
   activeProvider: ProviderType
+  aiRoutingMode: AiRoutingMode
+  localLlm: LocalLlmConfig
   systemPrompt: string
   encryptionAvailable: boolean
   gemini: PublicGeminiConfig
@@ -113,6 +144,8 @@ export interface PublicConfig {
 
 export interface ConfigUpdatePatch {
   activeProvider?: ProviderType
+  aiRoutingMode?: AiRoutingMode
+  localLlm?: Partial<LocalLlmConfig>
   systemPrompt?: string
   gemini?: Partial<GeminiConfig>
   ollama?: Partial<OllamaConfig>
@@ -134,6 +167,8 @@ export interface ChatMessage {
   source: MessageSource
   inputMode?: 'voice' | 'typed'
   sttEngine?: string
+  routeUsed?: 'local' | 'cloud'
+  detectedLanguage?: SpeechLanguage
   error?: string
 }
 
@@ -188,6 +223,7 @@ export interface VoiceTranscribeRequest {
   mimeType: string
   wavBase64?: string
   partial?: boolean
+  language?: LanguageMode
 }
 
 export interface TtsSynthesizeOptions {
@@ -197,7 +233,8 @@ export interface TtsSynthesizeOptions {
 export interface VoiceTranscribeResult {
   ok: boolean
   text?: string
-  engine: 'gemini' | 'whisper' | 'windows-sapi'
+  engine: 'whisper-local' | 'gemini' | 'whisper' | 'windows-sapi'
+  detectedLanguage?: SpeechLanguage
   error?: string
 }
 
@@ -206,6 +243,7 @@ export interface InstalledVoiceInfo {
   label: string
   modelFile: string
   license: string
+  language?: SpeechLanguage
   source: 'bundled' | 'custom'
   ready: boolean
 }
@@ -257,6 +295,57 @@ export interface SendPromptOptions {
   forceNewSession?: boolean
   inputMode?: 'voice' | 'typed'
   sttEngine?: string
+}
+
+export interface WhisperStatus {
+  binaryReady: boolean
+  modelReady: boolean
+  modelName: string
+  modelSizeMb: number
+  threads: number
+}
+
+export interface LocalModelCatalogItem {
+  id: string
+  name: string
+  family: string
+  quantization: string
+  sizeGb: number
+  ramRecommendedGb: number
+  languages: string[]
+  summary: string
+  downloaded: boolean
+  active: boolean
+  running: boolean
+  filePath?: string
+  source: 'builtin' | 'ollama'
+}
+
+export interface LocalModelDownloadProgress {
+  modelId: string
+  receivedBytes: number
+  totalBytes: number
+  percent: number
+  speedMbps: number
+  status: 'downloading' | 'complete' | 'canceled' | 'error'
+  error?: string
+}
+
+export interface LocalAiStatus {
+  llamaBinaryReady: boolean
+  serverRunning: boolean
+  serverStarting: boolean
+  serverPort: number
+  activeModelId: string
+  activeRuntime: LocalRuntimeType
+  ollamaReachable: boolean
+  cpuCount: number
+  cpuModel: string
+  totalRamGb: number
+  builtinModels: LocalModelCatalogItem[]
+  ollamaModels: LocalModelCatalogItem[]
+  whisper: WhisperStatus
+  error?: string
 }
 
 export interface JarvisAPI {
@@ -335,5 +424,15 @@ export interface JarvisAPI {
   }
   telemetry: {
     getSnapshot: () => Promise<TelemetrySnapshot>
+  }
+  localAi: {
+    getStatus: () => Promise<LocalAiStatus>
+    startModel: (modelId: string) => Promise<{ ok: boolean; error?: string; status: LocalAiStatus }>
+    stopServer: () => Promise<LocalAiStatus>
+    downloadModel: (modelId: string) => Promise<{ ok: boolean; error?: string }>
+    cancelDownload: (modelId: string) => Promise<void>
+    deleteModel: (modelId: string) => Promise<{ ok: boolean; error?: string; status: LocalAiStatus }>
+    onDownloadProgress: (cb: (progress: LocalModelDownloadProgress) => void) => () => void
+    onStatusChange: (cb: (status: LocalAiStatus) => void) => () => void
   }
 }

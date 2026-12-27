@@ -13,9 +13,11 @@ const PIPER_ZIP_URL =
   'https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip'
 
 const VOICES = [
+  // English (en_US)
   {
     id: 'bryce',
-    character: 'Spidey',
+    character: 'Spidey (EN)',
+    language: 'en',
     baseUrl:
       'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/bryce/medium',
     prefix: 'en_US-bryce-medium',
@@ -23,7 +25,8 @@ const VOICES = [
   },
   {
     id: 'norman',
-    character: 'Dr. Doom',
+    character: 'Dr. Doom (EN)',
+    language: 'en',
     baseUrl:
       'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/norman/medium',
     prefix: 'en_US-norman-medium',
@@ -31,7 +34,8 @@ const VOICES = [
   },
   {
     id: 'john',
-    character: 'J.A.R.V.I.S. Core',
+    character: 'J.A.R.V.I.S. / Aegis (EN)',
+    language: 'en',
     baseUrl:
       'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/john/medium',
     prefix: 'en_US-john-medium',
@@ -39,23 +43,75 @@ const VOICES = [
   },
   {
     id: 'ljspeech',
-    character: 'Nova',
+    character: 'Nova (EN)',
+    language: 'en',
     baseUrl:
       'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium',
     prefix: 'en_US-ljspeech-medium',
     licenseNote: 'Public Domain LibriVox / LJSpeech corpus (see MODEL_CARD)'
+  },
+  // Telugu (te_IN)
+  {
+    id: 'venkatesh',
+    character: 'Telugu Male (Venkatesh)',
+    language: 'te',
+    baseUrl:
+      'https://huggingface.co/rhasspy/piper-voices/resolve/main/te/te_IN/venkatesh/medium',
+    prefix: 'te_IN-venkatesh-medium',
+    licenseNote: 'AI4Bharat IndicVoices dataset · CC-BY-4.0 (attribution required)'
+  },
+  {
+    id: 'padmavathi',
+    character: 'Telugu Female (Padmavathi)',
+    language: 'te',
+    baseUrl:
+      'https://huggingface.co/rhasspy/piper-voices/resolve/main/te/te_IN/padmavathi/medium',
+    prefix: 'te_IN-padmavathi-medium',
+    licenseNote: 'AI4Bharat IndicVoices dataset · CC-BY-4.0 (attribution required)'
+  },
+  // Hindi (hi_IN)
+  {
+    id: 'rohan',
+    character: 'Hindi Male (Rohan)',
+    language: 'hi',
+    baseUrl:
+      'https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/rohan/medium',
+    prefix: 'hi_IN-rohan-medium',
+    licenseNote: 'IIT Madras IndicTTS license (royalty-free with copyright notice)'
+  },
+  {
+    id: 'pratham',
+    character: 'Hindi Male (Pratham)',
+    language: 'hi',
+    baseUrl:
+      'https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/pratham/medium',
+    prefix: 'hi_IN-pratham-medium',
+    licenseNote: 'AI4Bharat IndicNLP corpus · CC-BY-NC-SA 4.0 (personal/non-commercial)'
+  },
+  {
+    id: 'priyamvada',
+    character: 'Hindi Female (Priyamvada)',
+    language: 'hi',
+    baseUrl:
+      'https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/priyamvada/medium',
+    prefix: 'hi_IN-priyamvada-medium',
+    licenseNote: 'AI4Bharat IndicNLP corpus · CC-BY-NC-SA 4.0 (personal/non-commercial)'
   }
 ]
 
-async function downloadFile(url, destPath) {
+async function downloadFile(url, destPath, optional = false) {
   if (fs.existsSync(destPath) && fs.statSync(destPath).size > 128) {
     console.log(`[skip] ${path.relative(ROOT, destPath)} already exists`)
-    return
+    return true
   }
   fs.mkdirSync(path.dirname(destPath), { recursive: true })
   console.log(`[get]  ${url}`)
   const res = await fetch(url, { redirect: 'follow' })
   if (!res.ok || !res.body) {
+    if (optional) {
+      console.warn(`[warn] Optional file unavailable (HTTP ${res.status}): ${url}`)
+      return false
+    }
     throw new Error(`HTTP ${res.status} downloading ${url}`)
   }
   const tmpPath = `${destPath}.tmp`
@@ -63,6 +119,7 @@ async function downloadFile(url, destPath) {
   await finished(Readable.fromWeb(res.body).pipe(fileStream))
   fs.renameSync(tmpPath, destPath)
   console.log(`[ok]   ${path.relative(ROOT, destPath)} (${fs.statSync(destPath).size} bytes)`)
+  return true
 }
 
 async function ensurePiper() {
@@ -115,23 +172,28 @@ async function main() {
       `${voice.baseUrl}/${voice.prefix}.onnx.json`,
       path.join(dir, `${voice.prefix}.onnx.json`)
     )
-    await downloadFile(`${voice.baseUrl}/MODEL_CARD`, path.join(dir, 'MODEL_CARD'))
+    await downloadFile(`${voice.baseUrl}/MODEL_CARD`, path.join(dir, 'MODEL_CARD'), true)
   }
 
   const licensesMd = [
     '# Open-Source Voice & Engine Licenses',
     '',
-    'All TTS binaries and neural voice models bundled in `resources/` are strictly open-source:',
+    'All local engines and neural voice models stored in `resources/` are open-source (binaries/weights are gitignored):',
     '',
     '- **Piper TTS Engine** (`resources/piper/`): MIT License (`rhasspy/piper`).',
+    '- **Whisper.cpp On-Device STT** (`resources/whisper/`): MIT License (`ggml-org/whisper.cpp` + OpenAI Whisper `large-v3-turbo-q5_0`).',
+    '- **Llama.cpp Local LLM Server** (`resources/llama/`): MIT License (`ggml-org/llama.cpp`).',
+    '',
+    '## Bundled Voice Models (`resources/voices/`)',
+    '',
     ...VOICES.map(
       (v) =>
-        `- **${v.character}** (\`${v.prefix}.onnx\`): ${v.licenseNote}. Full card in \`resources/voices/${v.id}/MODEL_CARD\`.`
+        `- **${v.character}** (\`${v.prefix}.onnx\`, \`${v.language}\`): ${v.licenseNote}. Card: \`resources/voices/${v.id}/MODEL_CARD\`.`
     ),
     ''
   ].join('\n')
   fs.writeFileSync(path.join(RESOURCES_DIR, 'LICENSES.md'), licensesMd, 'utf-8')
-  console.log('[ok]   All open-source voices and LICENSES.md ready!')
+  console.log('[ok]   All 9 English/Telugu/Hindi voices and LICENSES.md ready!')
 }
 
 main().catch((err) => {

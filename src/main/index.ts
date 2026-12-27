@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto'
 import { app, clipboard, globalShortcut, ipcMain } from 'electron'
-import { resolveCharacter } from '@shared/characters'
+import { detectSpeechLanguage, resolveCharacter } from '@shared/characters'
 import {
   ChatMessage,
   ConfigUpdatePatch,
@@ -14,6 +14,7 @@ import {
   WindowControlAction
 } from '@shared/types'
 import { ConfigStore, getEffectiveModel } from './configStore'
+import { LocalLlmManager } from './localLlmManager'
 import { ProviderManager } from './providers/providerManager'
 import { ProviderMessage } from './providers/types'
 import { SessionStore } from './sessionStore'
@@ -77,6 +78,7 @@ if (!singleInstance) {
 } else {
   let windowManager: WindowManager | null = null
   let trayManager: TrayManager | null = null
+  let localLlmManager: LocalLlmManager | null = null
 
   app.on('second-instance', () => {
     windowManager?.openDashboard('command')
@@ -85,8 +87,10 @@ if (!singleInstance) {
   app.whenReady().then(() => {
     const configStore = new ConfigStore()
     const sessionStore = new SessionStore()
-    const providerManager = new ProviderManager(configStore)
     const voiceService = new VoiceService(configStore)
+    localLlmManager = new LocalLlmManager(configStore)
+    const providerManager = new ProviderManager(configStore)
+    providerManager.setLocalLlmManager(localLlmManager)
     const ttsService = new TtsService()
     const telemetryService = new TelemetryService(
       configStore,
@@ -95,6 +99,15 @@ if (!singleInstance) {
     )
 
     windowManager = new WindowManager(configStore)
+    localLlmManager.setCallbacks({
+      getWhisperStatus: () => voiceService.getWhisperStatus(),
+      onProgress: (progress) => {
+        windowManager?.broadcastToAll('local-ai:download-progress', progress)
+      },
+      onStatus: (status) => {
+        windowManager?.broadcastToAll('local-ai:status-changed', status)
+      }
+    })
     trayManager = new TrayManager(configStore, windowManager, () => {
       windowManager?.setQuitting(true)
     })
@@ -198,6 +211,16 @@ if (!singleInstance) {
         if (systemParts.length > 0) {
           historyMessages.push({ role: 'system', content: systemParts.join('\n\n') })
         }
+        const langMode = cfg.appearance.languageMode ?? 'auto'
+        const langInstruction =
+          langMode === 'te'
+            ? 'Respond strictly in natural, fluent Telugu using native Telugu script (తెలుగు). Do not transliterate Telugu into English letters.'
+            : langMode === 'hi'
+              ? 'Respond strictly in natural, fluent Hindi using native Devanagari script (हिन्दी). Do not transliterate Hindi into English letters.'
+              : langMode === 'en'
+                ? 'Respond in clear, natural English.'
+                : 'Detect the user language (Telugu, Hindi, or English) and respond naturally in that exact same language using its native script (తెలుగు for Telugu, हिन्दी Devanagari for Hindi, English for English) so on-device voice synthesis speaks it authentically.'
+        historyMessages.push({ role: 'system', content: langInstruction })
         // Build multi-turn context excluding the empty assistant placeholder
         const prior = session.messages.slice(0, -1).filter((m) => !m.error && m.content.trim())
         for (const m of prior) {
@@ -226,7 +249,11 @@ if (!singleInstance) {
               : res.fullText || accumulated
             sessionStore.updateMessage(session.id, assistantMsg.id, {
               content: finalContent,
-              latencyMs: res.latencyMs || undefined
+              latencyMs: res.latencyMs || undefined,
+              routeUsed: res.routeUsed,
+              model: res.modelLabel,
+              provider: res.providerType,
+              detectedLanguage: detectSpeechLanguage(finalContent)
             })
             const committed = sessionStore.commit()
             windowManager?.broadcastToAll('sessions:updated', committed)
@@ -404,11 +431,28 @@ if (!singleInstance) {
       clipboard.writeText(text)
     })
     ipcMain.handle('telemetry:get', () => telemetryService.getSnapshot())
+
+    // --- IPC: Local AI (llama.cpp + Ollama + Whisper status) ---
+    ipcMain.handle('local-ai:status', () => localLlmManager!.getStatus())
+    ipcMain.handle('local-ai:start-model', (_evt, modelId: string) =>
+      localLlmManager!.startModel(modelId)
+    )
+    ipcMain.handle('local-ai:stop-server', () => localLlmManager!.stopServer())
+    ipcMain.handle('local-ai:download-model', (_evt, modelId: string) =>
+      localLlmManager!.downloadModel(modelId)
+    )
+    ipcMain.handle('local-ai:cancel-download', (_evt, modelId: string) => {
+      localLlmManager!.cancelDownload(modelId)
+    })
+    ipcMain.handle('local-ai:delete-model', (_evt, modelId: string) =>
+      localLlmManager!.deleteModel(modelId)
+    )
   })
 
   app.on('before-quit', () => {
     windowManager?.setQuitting(true)
     windowManager?.unregisterEscapeShortcut()
+    localLlmManager?.stopServerSync()
     globalShortcut.unregisterAll()
     trayManager?.destroy()
   })

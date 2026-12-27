@@ -3,6 +3,8 @@ import {
   ConfigUpdatePatch,
   DashboardTab,
   JarvisAPI,
+  LocalAiStatus,
+  LocalModelDownloadProgress,
   MessageSource,
   ProviderType,
   PublicConfig,
@@ -105,6 +107,18 @@ const api: JarvisAPI = {
   },
   telemetry: {
     getSnapshot: () => ipcRenderer.invoke('telemetry:get')
+  },
+  localAi: {
+    getStatus: () => ipcRenderer.invoke('local-ai:status'),
+    startModel: (modelId: string) => ipcRenderer.invoke('local-ai:start-model', modelId),
+    stopServer: () => ipcRenderer.invoke('local-ai:stop-server'),
+    downloadModel: (modelId: string) => ipcRenderer.invoke('local-ai:download-model', modelId),
+    cancelDownload: (modelId: string) => ipcRenderer.invoke('local-ai:cancel-download', modelId),
+    deleteModel: (modelId: string) => ipcRenderer.invoke('local-ai:delete-model', modelId),
+    onDownloadProgress: (cb: (progress: LocalModelDownloadProgress) => void) =>
+      subscribe('local-ai:download-progress', cb),
+    onStatusChange: (cb: (status: LocalAiStatus) => void) =>
+      subscribe('local-ai:status-changed', cb)
   }
 }
 

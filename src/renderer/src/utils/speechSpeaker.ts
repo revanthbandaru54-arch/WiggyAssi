@@ -1,4 +1,10 @@
-import { DSP_PRESETS, DspPresetId, DspSettings } from '@shared/characters'
+import {
+  detectSpeechLanguage,
+  DSP_PRESETS,
+  DspPresetId,
+  DspSettings,
+  resolveVoiceForLanguage
+} from '@shared/characters'
 import { TtsSynthesizeResult } from '@shared/types'
 
 export interface WordTiming {
@@ -30,7 +36,7 @@ export function extractSpeakableChunk(
 
   for (let i = 0; i < remaining.length - 1; i++) {
     const ch = remaining[i]
-    if (ch !== '.' && ch !== '!' && ch !== '?') continue
+    if (ch !== '.' && ch !== '!' && ch !== '?' && ch !== '।') continue
     if (!/\s/.test(remaining[i + 1])) continue
 
     const prefix = remaining.slice(0, i + 1)
@@ -38,7 +44,7 @@ export function extractSpeakableChunk(
       continue
     }
 
-    if (prefix.trim().length >= 28) {
+    if (prefix.trim().length >= 24) {
       const chunk = prefix.trim()
       return chunk ? { chunk, consumedLength: prefix.length } : null
     }
@@ -68,8 +74,8 @@ export function computeWordTimings(sentence: string, durationSec: number): WordT
   const totalDur = Math.max(0.1, durationSec)
 
   const weights = words.map((w) => {
-    const cleanLen = Math.max(2, w.replace(/[^a-zA-Z0-9]/g, '').length)
-    const pauseBoost = /[.,!?;:]$/.test(w) ? 4.2 : 1.1
+    const cleanLen = Math.max(2, w.replace(/[^\p{L}\p{M}\p{N}]/gu, '').length)
+    const pauseBoost = /[.,!?;:।]$/.test(w) ? 4.2 : 1.1
     return cleanLen + pauseBoost
   })
   const totalWeight = weights.reduce((a, b) => a + b, 0) || 1
@@ -160,6 +166,9 @@ export class SpeechSpeaker {
   private voiceId = 'bryce'
   private dspPreset: DspPresetId = 'youthful'
   private rateOverride?: number
+  private characterId = 'spidey'
+  private teluguVoiceId = 'venkatesh'
+  private hindiVoiceId = 'pratham'
 
   private queue: QueuedSpeechItem[] = []
   private draining = false
@@ -174,17 +183,22 @@ export class SpeechSpeaker {
   constructor(
     private readonly onSpeakingChange?: (speaking: boolean) => void,
     private readonly onSpeakingLevel?: (level: number) => void,
-    private readonly onWordAnnotation?: (annotation: SpokenWordAnnotation | null) => void
+    private readonly onWordAnnotation?: (annotation: SpokenWordAnnotation | null) => void,
+    private readonly onPlaybackComplete?: () => void
   ) {}
 
   public configureVoice(
     voiceId: string,
     dspPreset: DspPresetId,
-    rateOverride?: number
+    rateOverride?: number,
+    languagePrefs?: { characterId?: string; teluguVoiceId?: string; hindiVoiceId?: string }
   ): void {
     this.voiceId = voiceId
     this.dspPreset = dspPreset
     this.rateOverride = rateOverride
+    if (languagePrefs?.characterId) this.characterId = languagePrefs.characterId
+    if (languagePrefs?.teluguVoiceId) this.teluguVoiceId = languagePrefs.teluguVoiceId
+    if (languagePrefs?.hindiVoiceId) this.hindiVoiceId = languagePrefs.hindiVoiceId
   }
 
   public setMuted(muted: boolean): void {
@@ -300,9 +314,17 @@ export class SpeechSpeaker {
     override?: { voiceId?: string; dspPreset?: DspPresetId; rateOverride?: number }
   ): void {
     const { dsp, lengthScale } = this.getEffectiveVoiceConfig(override)
+    const detectedLang = detectSpeechLanguage(text)
+    const resolvedVoice =
+      override?.voiceId ??
+      resolveVoiceForLanguage(
+        { id: this.characterId, voiceId: this.voiceId },
+        detectedLang,
+        { teluguVoiceId: this.teluguVoiceId, hindiVoiceId: this.hindiVoiceId }
+      )
     const item: QueuedSpeechItem = {
       text,
-      voiceId: override?.voiceId ?? this.voiceId,
+      voiceId: resolvedVoice,
       dsp,
       lengthScale
     }
@@ -319,6 +341,7 @@ export class SpeechSpeaker {
   private async drainQueue(): Promise<void> {
     this.draining = true
     const myGen = this.generation
+    let completedNaturally = false
 
     try {
       while (this.queue.length > 0 && myGen === this.generation && !this.muted) {
@@ -350,12 +373,18 @@ export class SpeechSpeaker {
           await this.playFallbackSpeech(item.text, fallbackRate, myGen)
         }
       }
+      if (myGen === this.generation && !this.muted && this.queue.length === 0) {
+        completedNaturally = true
+      }
     } finally {
       if (myGen === this.generation) {
         this.draining = false
         this.stopLevelLoop()
         this.onWordAnnotation?.(null)
         this.setSpeaking(false)
+        if (completedNaturally) {
+          this.onPlaybackComplete?.()
+        }
       }
     }
   }
@@ -524,8 +553,13 @@ export class SpeechSpeaker {
       utterance.rate = Math.max(0.7, Math.min(1.4, rate))
 
       const voices = window.speechSynthesis.getVoices()
+      const lang = detectSpeechLanguage(text)
+      const langPrefix = lang === 'te' ? 'te' : lang === 'hi' ? 'hi' : 'en'
       const preferred =
-        voices.find((v) => /en/i.test(v.lang) && /(natural|aria|guy|zira|david)/i.test(v.name)) ??
+        voices.find(
+          (v) => v.lang.toLowerCase().startsWith(langPrefix) && /(natural|aria|guy|shruti|swara|mohan|madhur|zira|david)/i.test(v.name)
+        ) ??
+        voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ??
         voices.find((v) => /en/i.test(v.lang))
       if (preferred) utterance.voice = preferred
 

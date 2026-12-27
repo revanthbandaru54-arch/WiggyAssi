@@ -13,8 +13,111 @@ export interface VoiceRecorderOptions {
   onLiveSnapshot?: (payload: RecordedAudioPayload) => void
   liveSnapshotIntervalMs?: number
   includeWavInSnapshots?: boolean
+  existingStream?: MediaStream
   silenceMs?: number
   noSpeechTimeoutMs?: number
+}
+
+export class BargeInMonitor {
+  private stream: MediaStream | null = null
+  private ctx: AudioContext | null = null
+  private rafId: number | null = null
+  private active = false
+  private detached = false
+
+  public async start(opts: {
+    thresholdRms?: number
+    sustainMs?: number
+    onBargeIn: (stream: MediaStream) => void
+  }): Promise<void> {
+    this.stop()
+    if (!navigator.mediaDevices?.getUserMedia) return
+
+    this.active = true
+    this.detached = false
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1
+      }
+    })
+    if (!this.active) {
+      for (const t of stream.getTracks()) t.stop()
+      return
+    }
+    this.stream = stream
+
+    const ctx = new AudioContext()
+    this.ctx = ctx
+    const source = ctx.createMediaStreamSource(stream)
+    const analyser = ctx.createAnalyser()
+    analyser.fftSize = 512
+    source.connect(analyser)
+
+    const buf = new Float32Array(analyser.fftSize)
+    const threshold = opts.thresholdRms ?? 0.048
+    const sustainMs = opts.sustainMs ?? 240
+    const startedAt = performance.now()
+    let lastFrameAt = startedAt
+    let loudMs = 0
+
+    const tick = (): void => {
+      if (!this.active || this.detached) return
+      const now = performance.now()
+      const dt = now - lastFrameAt
+      lastFrameAt = now
+
+      // Ignore the very first 250ms so speaker startup pop never false-triggers
+      if (now - startedAt < 250) {
+        this.rafId = requestAnimationFrame(tick)
+        return
+      }
+
+      analyser.getFloatTimeDomainData(buf)
+      let sumSq = 0
+      for (let i = 0; i < buf.length; i++) {
+        sumSq += buf[i] * buf[i]
+      }
+      const rms = Math.sqrt(sumSq / buf.length)
+      if (rms >= threshold) {
+        loudMs += dt
+        if (loudMs >= sustainMs && this.stream) {
+          const handoff = this.stream
+          this.detached = true
+          this.stream = null
+          this.stop()
+          opts.onBargeIn(handoff)
+          return
+        }
+      } else {
+        loudMs = Math.max(0, loudMs - dt * 1.4)
+      }
+
+      this.rafId = requestAnimationFrame(tick)
+    }
+
+    this.rafId = requestAnimationFrame(tick)
+  }
+
+  public stop(): void {
+    this.active = false
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId)
+      this.rafId = null
+    }
+    if (this.ctx) {
+      void this.ctx.close().catch(() => {})
+      this.ctx = null
+    }
+    if (this.stream && !this.detached) {
+      for (const t of this.stream.getTracks()) {
+        t.stop()
+      }
+    }
+    this.stream = null
+  }
 }
 
 export class VoiceRecorder {
@@ -51,7 +154,16 @@ export class VoiceRecorder {
     this.snapshotBusy = false
     this.lastSnapshotChunkCount = 0
 
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    this.stream =
+      options?.existingStream ??
+      (await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1
+        }
+      }))
     const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
       ? 'audio/webm;codecs=opus'
       : 'audio/webm'

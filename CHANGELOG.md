@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes and architectural milestones for **WiggyAssi** are tracked here as checked Semantic Versioning (`MAJOR.MINOR.PATCH`) checkpoints.  
+Use `npm.cmd run version:record -- --type auto --title "..." --items "feat: ...; fix: ..."` to auto-compute the next version and sync `package.json`.
+
+---
+
+## [x] v2.0.0 — 2026-12-27 · Native Telugu & Hindi, On-Device Hybrid AI, Barge-In & Studio Dashboard
+- **feat:** Added native **Telugu (`te_IN`)** Piper neural voices (`venkatesh`, `padmavathi`) and **Hindi (`hi_IN`)** Piper neural voices (`rohan`, `pratham`, `priyamvada`) with automatic Unicode script detection and per-sentence voice switching.
+- **feat:** Added **on-device multilingual STT** via `whisper.cpp` (`ggml-large-v3-turbo-q5_0.bin`) with native Telugu, Devanagari Hindi, and English transcription plus abortable partial snapshots.
+- **feat:** Added **Smart Hybrid AI Router** (`Hybrid` / `Local` / `Cloud`) with built-in **`llama.cpp` server** (`Gemma 3 4B IT`, `Qwen 2.5 3B`, `Qwen 2.5 7B`, `Llama 3.2 3B` GGUF catalog + 1-click download/progress) and live **Ollama** model auto-discovery.
+- **feat:** Added **Siri-style continuous hands-free loop** (auto-reopens echo-canceled mic after reply, sleeps after 12s silence) and **mid-speech barge-in interruption** (`BargeInMonitor`).
+- **feat:** Redesigned Dashboard into a **Raycast × Linear × Wispr Flow × Ollama** native studio with unified top bar (Mode, Model, Language pills), **`Ctrl+K` Command Palette**, **Local AI & Models** hub, and full Windows keyboard shortcuts (`Ctrl+1`–`6`, `Ctrl+N`, `Ctrl+Shift+L/M/T`, `Ctrl+M`, `Ctrl+,`).
+- **feat:** Added `CHANGELOG.md` and automated SemVer recorder (`scripts/record-version.mjs`).
+
+## [x] v1.2.0 — 2026-12-18 · Focus-Safe Overlay & Dynamic Global Escape Exit
+- **feat:** Made floating overlay **tab-change proof** (`focusable: false` / `WS_EX_NOACTIVATE`, `showInactive()`, immediate click-through padding) with opt-in temporary typing focus and Tray/Appearance toggles.
+- **feat:** Added dynamic global `Escape` registration while the overlay is visible (auto-unregistered on hide/quit).
+- **feat:** Added 1-click `Ctrl+Shift+Space` (Focus-Safe) hotkey preset.
+
+## [x] v1.1.0 — 2026-12-18 · Aegis 3D Mascot, Minimal Light/Dark UI & Companion Web Studio
+- **feat:** Added **Aegis**, a modern industrial-meets-editorial Three.js mascot with `PMREMGenerator` softbox studio lighting and smooth state damping.
+- **feat:** Redesigned desktop UI with persisted **Light / Dark mode** toggle synced across Dashboard, Appearance settings, and floating widget.
+- **feat:** Created standalone companion SaaS showcase and interactive Web Studio in `web/`.
+
+## [x] v1.0.0 — 2026-12-17 · Public GitHub Release & Architecture Docs
+- **feat:** Published repository with MIT `LICENSE`, `README.md`, 4 Mermaid diagrams in `docs/ARCHITECTURE.md`, and `docs/FRAMEWORK_DECISIONS.md`.
+- **feat:** Packaged portable `WiggyAssi.exe` Windows Release asset with 3D Spidey showcase screenshot.
+
+## [x] v0.6.0 — 2026-12-17 · 3D Lighting Fixes, Natural Voice DSP & Live Transcript
+- **fix:** Fixed PBR metalness blackout (flat-shaded `MeshPhongMaterial` + 4-light studio rig), Spidey eye/mic/web alignment, Dr. Doom hood/cape, and Nova visor Z-fighting.
+- **feat:** Switched to Piper native `--length_scale` prosody, 18ms chamber impulse, `DynamicsCompressorNode` limiter, abbreviation-safe chunking, and 950ms live verbatim transcript snapshots.
+
+## [x] v0.5.0 — 2026-12-17 · Per-Activation Sessions & Live Spoken Captions
+- **feat:** Scoped widget sessions per activation with zero stale text leakage and Gemini-style multi-query threads.
+- **feat:** Added word-by-word `Spoken Out · Live Caption` highlights synced to audio playback time.
+
+## [x] v0.4.0 — 2026-12-17 · Open-Source 3D Companions, Piper TTS & Branding
+- **feat:** Sculpted procedural 3D rigs for Spidey, Dr. Doom, J.A.R.V.I.S. Core, and Nova with custom character creator and voice/DSP selector.
+- **feat:** Integrated offline MIT Piper TTS + Public Domain English ONNX voices and generated `WiggyAssi` Cyber-Crest logo.
+
+## [x] v0.3.0 — 2026-12-17 · Siri Voice-First Overlay
+- **feat:** Hid typing textbox until clicking the character, added VAD silence submission, and shrank widget proportions to match macOS Siri.
+
+## [x] v0.2.0 — 2026-12-17 · DPI-Safe Widget Lock / Unlock Dragging
+- **feat:** Added pointer-capture dragging via Main Process `screen.getCursorScreenPoint()` with persistent lock toggle and snap-to-corner reset.
+
+## [x] v0.1.0 — 2026-12-17 · Initial Electron Desktop Assistant Scaffold
+- **feat:** Built dual-window Electron 33 + React 18 + TypeScript architecture with Gemini, Ollama, and Custom OpenAI providers plus Windows DPAPI `safeStorage` key encryption.

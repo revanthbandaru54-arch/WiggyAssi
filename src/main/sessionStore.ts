@@ -98,7 +98,12 @@ export class SessionStore {
   public updateMessage(
     sessionId: string,
     messageId: string,
-    patch: Partial<Pick<ChatMessage, 'content' | 'latencyMs' | 'error'>>
+    patch: Partial<
+      Pick<
+        ChatMessage,
+        'content' | 'latencyMs' | 'error' | 'routeUsed' | 'model' | 'provider' | 'detectedLanguage'
+      >
+    >
   ): void {
     const session = this.state.sessions.find((s) => s.id === sessionId)
     if (!session) return
@@ -108,6 +113,10 @@ export class SessionStore {
     if (typeof patch.content === 'string') msg.content = patch.content
     if (typeof patch.latencyMs === 'number') msg.latencyMs = patch.latencyMs
     if (typeof patch.error === 'string') msg.error = patch.error
+    if (patch.routeUsed) msg.routeUsed = patch.routeUsed
+    if (typeof patch.model === 'string') msg.model = patch.model
+    if (patch.provider) msg.provider = patch.provider
+    if (patch.detectedLanguage) msg.detectedLanguage = patch.detectedLanguage
     session.updatedAt = Date.now()
   }
 

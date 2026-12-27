@@ -1,7 +1,7 @@
 {
   "name": "wiggyassi",
-  "version": "1.0.0",
-  "description": "WiggyAssi — Standalone Windows desktop AI assistant with retro 3D companions, Gemini Voice Mode live transcription, local Piper neural TTS, and HUD Dashboard",
+  "version": "2.0.0",
+  "description": "WiggyAssi — Standalone Windows desktop AI assistant with Telugu/Hindi/English native voices, on-device Whisper STT, hybrid local+cloud AI (llama.cpp + Ollama + Gemini), hands-free barge-in, 3D companions, and native Studio Dashboard",
   "author": "Revanth Bandaru",
   "license": "MIT",
   "repository": {
@@ -16,6 +16,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
     "setup:voices": "node scripts/download-voices.mjs",
+    "setup:local-ai": "node scripts/download-local-ai.mjs",
+    "version:record": "node scripts/record-version.mjs",
     "generate:icon": "node scripts/generate-icon.mjs",
     "dist:win": "electron-vite build && electron-builder --win"
   },

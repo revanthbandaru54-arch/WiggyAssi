@@ -77,6 +77,7 @@ export class TtsService {
           label: item.label,
           modelFile: `${item.modelPrefix}.onnx`,
           license: item.license,
+          language: item.language,
           source: 'bundled',
           ready: true,
           onnxPath
@@ -87,6 +88,7 @@ export class TtsService {
           label: item.label,
           modelFile: `${item.modelPrefix}.onnx`,
           license: item.license,
+          language: item.language,
           source: 'custom',
           ready: true,
           onnxPath: customOnnx
@@ -211,7 +213,7 @@ export class TtsService {
           }
         })
 
-        child.stdin?.write(`${clean}\n`, 'utf-8')
+        child.stdin?.write(Buffer.from(`${clean}\n`, 'utf-8'))
         child.stdin?.end()
       })
 
@@ -324,6 +326,7 @@ export class TtsService {
           label: item.label,
           modelFile: `${item.modelPrefix}.onnx`,
           license: item.license,
+          language: item.language,
           source: 'custom',
           ready: true
         }

@@ -13,4 +13,8 @@ npm-debug.log*
 Thumbs.db
 resources/piper/
 resources/voices/
+resources/whisper/
+resources/llama/
+*.gguf
+*.bin
 gemini-code-*.txt

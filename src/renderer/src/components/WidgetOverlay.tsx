@@ -5,12 +5,14 @@ import {
   Copy,
   CornerDownLeft,
   Keyboard,
+  Languages,
   Lock,
   Maximize2,
   Mic,
   Moon,
   Pin,
   PinOff,
+  Radio,
   RotateCcw,
   Square,
   Sun,
@@ -22,12 +24,13 @@ import {
 } from 'lucide-react'
 import { getAllCharacters, resolveCharacter } from '@shared/characters'
 import {
+  LanguageMode,
   PublicConfig,
   SessionsState,
   StreamEvent,
   WidgetRuntimeState
 } from '@shared/types'
-import { VoiceRecorder } from '../utils/audioRecorder'
+import { BargeInMonitor, VoiceRecorder } from '../utils/audioRecorder'
 import { SpeechSpeaker, SpokenWordAnnotation } from '../utils/speechSpeaker'
 import { Character3D, CharacterAnimMode } from './Character3D'
 import { MarkdownRenderer } from './MarkdownRenderer'
@@ -71,6 +74,7 @@ export const WidgetOverlay: React.FC = () => {
   const [widgetSessionId, setWidgetSessionId] = useState<string | null>(null)
   const [replyVisible, setReplyVisible] = useState(false)
   const [statusError, setStatusError] = useState<string | null>(null)
+  const [interruptedNotice, setInterruptedNotice] = useState(false)
   const [copiedReply, setCopiedReply] = useState(false)
 
   const [animClass, setAnimClass] = useState<'spider-enter' | 'spider-exit' | ''>('')
@@ -80,6 +84,8 @@ export const WidgetOverlay: React.FC = () => {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const replyScrollRef = useRef<HTMLDivElement | null>(null)
   const recorderRef = useRef<VoiceRecorder | null>(null)
+  const bargeInMonitorRef = useRef<BargeInMonitor | null>(null)
+  const relistenTimerRef = useRef<number | null>(null)
   const speakerRef = useRef<SpeechSpeaker | null>(null)
   const inactivityTimerRef = useRef<number | null>(null)
   const animPhaseRef = useRef<'enter' | 'exit' | 'idle'>('idle')
@@ -195,12 +201,18 @@ export const WidgetOverlay: React.FC = () => {
   const stopAllAudio = useCallback(() => {
     liveSessionGenRef.current++
     liveSnapshotBusyRef.current = false
+    if (relistenTimerRef.current !== null) {
+      window.clearTimeout(relistenTimerRef.current)
+      relistenTimerRef.current = null
+    }
+    bargeInMonitorRef.current?.stop()
     if (recorderRef.current?.isRecording()) {
       recorderRef.current.cancel()
     }
     setRecording(false)
     setAudioLevel(0)
     setLiveUserWords(null)
+    setInterruptedNotice(false)
     speakerRef.current?.stop()
   }, [])
 
@@ -290,7 +302,11 @@ export const WidgetOverlay: React.FC = () => {
       setTranscribing(true)
       try {
         const audio = await recorder.stop()
-        const res = await window.jarvisAPI.voice.transcribe({ ...audio, partial: false })
+        const res = await window.jarvisAPI.voice.transcribe({
+          ...audio,
+          partial: false,
+          language: configRef.current?.appearance.languageMode ?? 'auto'
+        })
         const liveFallback = liveUserWordsRef.current?.fullText.trim()
         const heardText = res.ok && res.text?.trim() ? res.text.trim() : liveFallback
         const engine = res.ok && res.text?.trim() ? res.engine : (liveEngineRef.current ?? res.engine)
@@ -318,8 +334,13 @@ export const WidgetOverlay: React.FC = () => {
     [submitPrompt]
   )
 
-  const startVoiceListening = useCallback(async () => {
+  const startVoiceListening = useCallback(async (existingStream?: MediaStream) => {
     if (recordingRef.current) return
+    if (relistenTimerRef.current !== null) {
+      window.clearTimeout(relistenTimerRef.current)
+      relistenTimerRef.current = null
+    }
+    bargeInMonitorRef.current?.stop()
     setStatusError(null)
     if (showTextInputRef.current) {
       hadTypingFocusRef.current = false
@@ -338,9 +359,13 @@ export const WidgetOverlay: React.FC = () => {
       }
       await recorderRef.current.start({
         silenceMs: 1300,
-        noSpeechTimeoutMs: 7000,
-        liveSnapshotIntervalMs: 950,
-        includeWavInSnapshots: configRef.current?.activeProvider === 'ollama',
+        noSpeechTimeoutMs: 12000,
+        liveSnapshotIntervalMs: 1050,
+        existingStream,
+        includeWavInSnapshots: Boolean(
+          configRef.current?.appearance.preferLocalStt ||
+            configRef.current?.activeProvider === 'ollama'
+        ),
         onLevel: (lvl) => setAudioLevel(lvl),
         onLiveSnapshot: (snapshot) => {
           if (
@@ -352,7 +377,11 @@ export const WidgetOverlay: React.FC = () => {
           }
           liveSnapshotBusyRef.current = true
           void window.jarvisAPI.voice
-            .transcribe({ ...snapshot, partial: true })
+            .transcribe({
+              ...snapshot,
+              partial: true,
+              language: configRef.current?.appearance.languageMode ?? 'auto'
+            })
             .then((res) => {
               if (myLiveGen !== liveSessionGenRef.current || !recordingRef.current) return
               const text = res.ok ? res.text?.trim() : ''
@@ -392,6 +421,7 @@ export const WidgetOverlay: React.FC = () => {
           setRecording(false)
           setAudioLevel(0)
           setLiveUserWords(null)
+          setInterruptedNotice(false)
         }
       })
       setRecording(true)
@@ -409,21 +439,84 @@ export const WidgetOverlay: React.FC = () => {
   const clearWidgetConversationRef = useRef(clearWidgetConversation)
   clearWidgetConversationRef.current = clearWidgetConversation
 
-  // Keep SpeechSpeaker synced with active character's Piper voice & DSP preset
+  // Keep SpeechSpeaker synced with active character's Piper voice, DSP preset & Indic voices
   useEffect(() => {
     speakerRef.current?.configureVoice(
       activeChar.voiceId,
       activeChar.dspPreset,
-      activeChar.rateOverride
+      activeChar.rateOverride,
+      {
+        characterId: activeChar.id,
+        teluguVoiceId: config?.appearance.teluguVoiceId,
+        hindiVoiceId: config?.appearance.hindiVoiceId
+      }
     )
-  }, [activeChar.voiceId, activeChar.dspPreset, activeChar.rateOverride])
+  }, [
+    activeChar.id,
+    activeChar.voiceId,
+    activeChar.dspPreset,
+    activeChar.rateOverride,
+    config?.appearance.teluguVoiceId,
+    config?.appearance.hindiVoiceId
+  ])
+
+  // Siri-style mid-speech interruption (echo-canceled barge-in)
+  useEffect(() => {
+    const bargeEnabled = config?.appearance.bargeInEnabled ?? true
+    if (!speaking || !bargeEnabled || showTextInput || recording) {
+      bargeInMonitorRef.current?.stop()
+      return
+    }
+    if (!bargeInMonitorRef.current) {
+      bargeInMonitorRef.current = new BargeInMonitor()
+    }
+    void bargeInMonitorRef.current
+      .start({
+        thresholdRms: 0.048,
+        sustainMs: 240,
+        onBargeIn: (stream) => {
+          speakerRef.current?.stop()
+          void window.jarvisAPI.chat.stopStream()
+          setInterruptedNotice(true)
+          setTimeout(() => setInterruptedNotice(false), 2200)
+          void startVoiceListeningRef.current(stream)
+        }
+      })
+      .catch(() => {
+        // Ignore mic monitor errors silently
+      })
+    return () => {
+      bargeInMonitorRef.current?.stop()
+    }
+  }, [speaking, config?.appearance.bargeInEnabled, showTextInput, recording])
 
   // Initialize SpeechSpeaker & IPC listeners once
   useEffect(() => {
     speakerRef.current = new SpeechSpeaker(
       (isNowSpeaking) => setSpeaking(isNowSpeaking),
       (lvl) => setSpeakingLevel(lvl),
-      (annotation) => setSpokenAnnotation(annotation)
+      (annotation) => setSpokenAnnotation(annotation),
+      () => {
+        if (
+          (configRef.current?.appearance.continuousConversation ?? true) &&
+          animPhaseRef.current !== 'exit' &&
+          !showTextInputRef.current &&
+          !recordingRef.current
+        ) {
+          if (relistenTimerRef.current !== null) {
+            window.clearTimeout(relistenTimerRef.current)
+          }
+          relistenTimerRef.current = window.setTimeout(() => {
+            if (
+              animPhaseRef.current !== 'exit' &&
+              !showTextInputRef.current &&
+              !recordingRef.current
+            ) {
+              void startVoiceListeningRef.current()
+            }
+          }, 260)
+        }
+      }
     )
 
     void Promise.all([
@@ -442,7 +535,12 @@ export const WidgetOverlay: React.FC = () => {
       speakerRef.current?.configureVoice(
         resolved.voiceId,
         resolved.dspPreset,
-        resolved.rateOverride
+        resolved.rateOverride,
+        {
+          characterId: resolved.id,
+          teluguVoiceId: cfg.appearance.teluguVoiceId,
+          hindiVoiceId: cfg.appearance.hindiVoiceId
+        }
       )
       speakerRef.current?.setMuted(!cfg.appearance.speakReplies)
     })
@@ -457,7 +555,12 @@ export const WidgetOverlay: React.FC = () => {
       speakerRef.current?.configureVoice(
         resolved.voiceId,
         resolved.dspPreset,
-        resolved.rateOverride
+        resolved.rateOverride,
+        {
+          characterId: resolved.id,
+          teluguVoiceId: cfg.appearance.teluguVoiceId,
+          hindiVoiceId: cfg.appearance.hindiVoiceId
+        }
       )
       speakerRef.current?.setMuted(!cfg.appearance.speakReplies)
     })
@@ -752,6 +855,33 @@ export const WidgetOverlay: React.FC = () => {
     speakerRef.current?.setMuted(!nextSpeak)
   }
 
+  const handleCycleLanguage = async (): Promise<void> => {
+    const order: LanguageMode[] = ['auto', 'te', 'hi', 'en']
+    const cur = config?.appearance.languageMode ?? 'auto'
+    const next = order[(order.indexOf(cur) + 1) % order.length]
+    const res = await window.jarvisAPI.config.update({
+      appearance: { languageMode: next }
+    })
+    setConfig(res.config)
+  }
+
+  const handleToggleContinuous = async (): Promise<void> => {
+    const next = !(config?.appearance.continuousConversation ?? true)
+    const res = await window.jarvisAPI.config.update({
+      appearance: { continuousConversation: next }
+    })
+    setConfig(res.config)
+  }
+
+  const langBadgeLabel =
+    config?.appearance.languageMode === 'te'
+      ? 'తె'
+      : config?.appearance.languageMode === 'hi'
+        ? 'हिं'
+        : config?.appearance.languageMode === 'en'
+          ? 'EN'
+          : 'Auto'
+
   const handleCopyReply = async (): Promise<void> => {
     const text = latestPair?.assistant?.content
     if (!text) return
@@ -921,6 +1051,32 @@ export const WidgetOverlay: React.FC = () => {
 
             <button
               type="button"
+              onClick={() => void handleCycleLanguage()}
+              title={`Language: ${config?.appearance.languageMode ?? 'auto'} (click to cycle Auto / తెలుగు / हिन्दी / EN)`}
+              className="inline-flex items-center justify-center rounded-full p-1 text-[9px] font-semibold text-sky-300 transition hover:bg-sky-400/20"
+            >
+              {langBadgeLabel === 'Auto' ? <Languages className="h-3 w-3" /> : langBadgeLabel}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleToggleContinuous()}
+              title={
+                (config?.appearance.continuousConversation ?? true)
+                  ? 'Hands-Free Loop ON (auto-listens after reply)'
+                  : 'Hands-Free Loop OFF'
+              }
+              className={`rounded-full p-1 transition ${
+                (config?.appearance.continuousConversation ?? true)
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : 'text-slate-400 hover:bg-sky-400/15'
+              }`}
+            >
+              <Radio className="h-3 w-3" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => void handleToggleMute()}
               title={speakReplies ? 'Mute spoken voice' : 'Unmute spoken voice'}
               className={`rounded-full p-1 transition ${
@@ -1069,7 +1225,11 @@ export const WidgetOverlay: React.FC = () => {
                     ))}
                   </span>
                   <span className="text-[11px] font-medium text-sky-200">
-                    {recording ? "You're speaking · Live" : 'Confirming exact words…'}
+                    {recording
+                      ? interruptedNotice
+                        ? 'Interrupted · Listening…'
+                        : `Listening · ${langBadgeLabel}`
+                      : 'Confirming exact words…'}
                   </span>
                 </div>
 

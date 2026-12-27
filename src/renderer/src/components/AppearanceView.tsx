@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import {
+  Cpu,
   Keyboard,
+  Languages,
   Lock,
   Mic,
   Moon,
   Move,
   Power,
+  Radio,
   RotateCcw,
   ShieldCheck,
   Sliders,
@@ -372,6 +375,171 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
               }`}
             />
           </button>
+        </section>
+
+        {/* Multilingual Voice, On-Device Whisper & Hands-Free Barge-In */}
+        <section className="hud-panel-solid rounded-2xl p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <Languages className="h-4 w-4 text-sky-400" />
+            <div>
+              <h3 className="text-sm font-semibold text-slate-100">
+                Hands-Free Loop, Barge-In &amp; Indic Voices
+              </h3>
+              <p className="text-xs text-slate-400">
+                Configure Siri-style continuous listening, mid-speech interruption, local Whisper
+                STT, and preferred Telugu/Hindi voices.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-sky-400/10 pt-3">
+            <div className="flex items-center gap-2.5">
+              <Radio className="h-4 w-4 text-emerald-400" />
+              <div>
+                <div className="text-xs font-semibold text-slate-100">
+                  Continuous Hands-Free Conversation
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  Automatically reopens the mic after each reply and sleeps after 12s of silence.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                void updateAppearance({
+                  continuousConversation: !config.appearance.continuousConversation
+                })
+              }
+              className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                config.appearance.continuousConversation ? 'bg-sky-400' : 'bg-slate-700'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+                  config.appearance.continuousConversation ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-sky-400/10 pt-3">
+            <div className="flex items-center gap-2.5">
+              <Mic className="h-4 w-4 text-sky-400" />
+              <div>
+                <div className="text-xs font-semibold text-slate-100">
+                  Voice Barge-In (Interrupt While Speaking)
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  Talk anytime while the assistant is speaking to interrupt immediately — echo-canceled.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                void updateAppearance({ bargeInEnabled: !config.appearance.bargeInEnabled })
+              }
+              className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                config.appearance.bargeInEnabled ? 'bg-sky-400' : 'bg-slate-700'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+                  config.appearance.bargeInEnabled ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-sky-400/10 pt-3">
+            <div className="flex items-center gap-2.5">
+              <Cpu className="h-4 w-4 text-sky-400" />
+              <div>
+                <div className="text-xs font-semibold text-slate-100">
+                  Prefer On-Device Whisper STT (Telugu / Hindi / English)
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  Transcribes voice locally via <code className="font-mono">whisper-large-v3-turbo-q5_0</code> before routing to Local/Cloud AI.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                void updateAppearance({ preferLocalStt: !config.appearance.preferLocalStt })
+              }
+              className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                config.appearance.preferLocalStt ? 'bg-sky-400' : 'bg-slate-700'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+                  config.appearance.preferLocalStt ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 border-t border-sky-400/10 pt-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] text-slate-400">
+                Preferred Telugu Voice (తెలుగు)
+              </label>
+              <select
+                value={config.appearance.teluguVoiceId}
+                onChange={(e) => void updateAppearance({ teluguVoiceId: e.target.value })}
+                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none"
+              >
+                <option value="venkatesh">Venkatesh · Male (CC-BY-4.0)</option>
+                <option value="padmavathi">Padmavathi · Female (CC-BY-4.0)</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] text-slate-400">
+                Preferred Hindi Voice (हिन्दी)
+              </label>
+              <select
+                value={config.appearance.hindiVoiceId}
+                onChange={(e) => void updateAppearance({ hindiVoiceId: e.target.value })}
+                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none"
+              >
+                <option value="pratham">Pratham · Male (Recommended · AI4Bharat)</option>
+                <option value="priyamvada">Priyamvada · Female (AI4Bharat)</option>
+                <option value="rohan">Rohan · Male (Legacy IITM IndicTTS)</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        {/* Windows Keyboard Shortcuts Reference */}
+        <section className="hud-panel-solid rounded-2xl p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Keyboard className="h-4 w-4 text-sky-400" />
+            <h3 className="text-sm font-semibold text-slate-100">Windows Keyboard Shortcuts</h3>
+          </div>
+          <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+            {[
+              ['Open Command Palette', 'Ctrl+K'],
+              ['New Chat Session', 'Ctrl+N'],
+              ['Switch Studio Tabs', 'Ctrl+1 – Ctrl+6'],
+              ['Cycle Language (Auto/తె/हिं/EN)', 'Ctrl+Shift+L'],
+              ['Cycle Routing (Hybrid/Local/Cloud)', 'Ctrl+Shift+M'],
+              ['Toggle Light / Dark Theme', 'Ctrl+Shift+T'],
+              ['Voice Dictation in Chat', 'Ctrl+M'],
+              ['Providers & API Keys', 'Ctrl+,'],
+              ['Summon Floating Overlay', config.hotkeys.summonWidget],
+              ['Dismiss Floating Overlay', 'Esc']
+            ].map(([label, keys]) => (
+              <div
+                key={label}
+                className="flex items-center justify-between rounded-lg border border-sky-400/10 bg-[#080B12] px-3 py-2"
+              >
+                <span className="text-slate-300">{label}</span>
+                <kbd className="studio-kbd">{keys}</kbd>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* Siri Voice-First Behavior */}

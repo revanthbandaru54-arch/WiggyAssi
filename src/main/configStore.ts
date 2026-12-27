@@ -1,4 +1,5 @@
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
 import { app, safeStorage } from 'electron'
 import {
@@ -13,8 +14,16 @@ import {
 const ENC_PREFIX = 'enc:'
 
 export function createDefaultConfig(): AppConfig {
+  const defaultThreads = Math.max(4, Math.min(16, Math.floor((os.cpus()?.length || 8) / 2)))
   return {
     activeProvider: 'gemini',
+    aiRoutingMode: 'hybrid',
+    localLlm: {
+      runtime: 'builtin',
+      activeModelId: 'gemma-3-4b',
+      port: 11435,
+      threads: defaultThreads
+    },
     systemPrompt: DEFAULT_SYSTEM_PROMPT,
     gemini: {
       apiKey: '',
@@ -47,6 +56,12 @@ export function createDefaultConfig(): AppConfig {
       autoListenOnSummon: true,
       speakReplies: true,
       focusSafeOverlay: true,
+      languageMode: 'auto',
+      teluguVoiceId: 'venkatesh',
+      hindiVoiceId: 'pratham',
+      continuousConversation: true,
+      bargeInEnabled: true,
+      preferLocalStt: true,
       activeCharacter: 'spidey',
       useCharacterPersona: true,
       customCharacters: [],
@@ -127,6 +142,8 @@ export class ConfigStore {
     const c = this.config
     return {
       activeProvider: c.activeProvider,
+      aiRoutingMode: c.aiRoutingMode,
+      localLlm: { ...c.localLlm },
       systemPrompt: c.systemPrompt,
       encryptionAvailable: this.isEncryptionAvailable(),
       gemini: {
@@ -163,6 +180,27 @@ export class ConfigStore {
 
     if (patch.activeProvider) {
       next.activeProvider = patch.activeProvider
+    }
+    if (
+      patch.aiRoutingMode === 'hybrid' ||
+      patch.aiRoutingMode === 'local' ||
+      patch.aiRoutingMode === 'cloud'
+    ) {
+      next.aiRoutingMode = patch.aiRoutingMode
+    }
+    if (patch.localLlm) {
+      if (patch.localLlm.runtime === 'builtin' || patch.localLlm.runtime === 'ollama') {
+        next.localLlm.runtime = patch.localLlm.runtime
+      }
+      if (typeof patch.localLlm.activeModelId === 'string' && patch.localLlm.activeModelId.trim()) {
+        next.localLlm.activeModelId = patch.localLlm.activeModelId.trim()
+      }
+      if (typeof patch.localLlm.port === 'number' && Number.isFinite(patch.localLlm.port)) {
+        next.localLlm.port = Math.max(1024, Math.min(65535, Math.round(patch.localLlm.port)))
+      }
+      if (typeof patch.localLlm.threads === 'number' && Number.isFinite(patch.localLlm.threads)) {
+        next.localLlm.threads = Math.max(1, Math.min(64, Math.round(patch.localLlm.threads)))
+      }
     }
     if (typeof patch.systemPrompt === 'string') {
       next.systemPrompt = patch.systemPrompt
@@ -239,6 +277,29 @@ export class ConfigStore {
       if (typeof patch.appearance.focusSafeOverlay === 'boolean') {
         next.appearance.focusSafeOverlay = patch.appearance.focusSafeOverlay
       }
+      if (
+        patch.appearance.languageMode === 'auto' ||
+        patch.appearance.languageMode === 'en' ||
+        patch.appearance.languageMode === 'te' ||
+        patch.appearance.languageMode === 'hi'
+      ) {
+        next.appearance.languageMode = patch.appearance.languageMode
+      }
+      if (typeof patch.appearance.teluguVoiceId === 'string' && patch.appearance.teluguVoiceId.trim()) {
+        next.appearance.teluguVoiceId = patch.appearance.teluguVoiceId.trim()
+      }
+      if (typeof patch.appearance.hindiVoiceId === 'string' && patch.appearance.hindiVoiceId.trim()) {
+        next.appearance.hindiVoiceId = patch.appearance.hindiVoiceId.trim()
+      }
+      if (typeof patch.appearance.continuousConversation === 'boolean') {
+        next.appearance.continuousConversation = patch.appearance.continuousConversation
+      }
+      if (typeof patch.appearance.bargeInEnabled === 'boolean') {
+        next.appearance.bargeInEnabled = patch.appearance.bargeInEnabled
+      }
+      if (typeof patch.appearance.preferLocalStt === 'boolean') {
+        next.appearance.preferLocalStt = patch.appearance.preferLocalStt
+      }
       if (typeof patch.appearance.activeCharacter === 'string' && patch.appearance.activeCharacter.trim()) {
         next.appearance.activeCharacter = patch.appearance.activeCharacter.trim()
       }
@@ -299,6 +360,7 @@ export class ConfigStore {
       const customRaw = (raw.custom as Record<string, unknown> | undefined) ?? {}
       const hotkeysRaw = (raw.hotkeys as Record<string, unknown> | undefined) ?? {}
       const appearanceRaw = (raw.appearance as Record<string, unknown> | undefined) ?? {}
+      const localLlmRaw = (raw.localLlm as Record<string, unknown> | undefined) ?? {}
 
       const merged = this.applyPatch(defaults, {
         activeProvider:
@@ -307,6 +369,30 @@ export class ConfigStore {
           raw.activeProvider === 'custom'
             ? raw.activeProvider
             : defaults.activeProvider,
+        aiRoutingMode:
+          raw.aiRoutingMode === 'hybrid' ||
+          raw.aiRoutingMode === 'local' ||
+          raw.aiRoutingMode === 'cloud'
+            ? raw.aiRoutingMode
+            : defaults.aiRoutingMode,
+        localLlm: {
+          runtime:
+            localLlmRaw.runtime === 'builtin' || localLlmRaw.runtime === 'ollama'
+              ? localLlmRaw.runtime
+              : defaults.localLlm.runtime,
+          activeModelId:
+            typeof localLlmRaw.activeModelId === 'string' && localLlmRaw.activeModelId.trim()
+              ? localLlmRaw.activeModelId.trim()
+              : defaults.localLlm.activeModelId,
+          port:
+            typeof localLlmRaw.port === 'number'
+              ? localLlmRaw.port
+              : defaults.localLlm.port,
+          threads:
+            typeof localLlmRaw.threads === 'number'
+              ? localLlmRaw.threads
+              : defaults.localLlm.threads
+        },
         systemPrompt:
           typeof raw.systemPrompt === 'string' ? raw.systemPrompt : defaults.systemPrompt,
         gemini: {
@@ -391,6 +477,33 @@ export class ConfigStore {
             typeof appearanceRaw.focusSafeOverlay === 'boolean'
               ? appearanceRaw.focusSafeOverlay
               : defaults.appearance.focusSafeOverlay,
+          languageMode:
+            appearanceRaw.languageMode === 'auto' ||
+            appearanceRaw.languageMode === 'en' ||
+            appearanceRaw.languageMode === 'te' ||
+            appearanceRaw.languageMode === 'hi'
+              ? appearanceRaw.languageMode
+              : defaults.appearance.languageMode,
+          teluguVoiceId:
+            typeof appearanceRaw.teluguVoiceId === 'string' && appearanceRaw.teluguVoiceId.trim()
+              ? appearanceRaw.teluguVoiceId.trim()
+              : defaults.appearance.teluguVoiceId,
+          hindiVoiceId:
+            typeof appearanceRaw.hindiVoiceId === 'string' && appearanceRaw.hindiVoiceId.trim()
+              ? appearanceRaw.hindiVoiceId.trim()
+              : defaults.appearance.hindiVoiceId,
+          continuousConversation:
+            typeof appearanceRaw.continuousConversation === 'boolean'
+              ? appearanceRaw.continuousConversation
+              : defaults.appearance.continuousConversation,
+          bargeInEnabled:
+            typeof appearanceRaw.bargeInEnabled === 'boolean'
+              ? appearanceRaw.bargeInEnabled
+              : defaults.appearance.bargeInEnabled,
+          preferLocalStt:
+            typeof appearanceRaw.preferLocalStt === 'boolean'
+              ? appearanceRaw.preferLocalStt
+              : defaults.appearance.preferLocalStt,
           activeCharacter:
             typeof appearanceRaw.activeCharacter === 'string' &&
             appearanceRaw.activeCharacter.trim()

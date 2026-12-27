@@ -1,33 +1,130 @@
-import { execFile } from 'child_process'
+import { ChildProcess, execFile, spawn } from 'child_process'
 import { randomUUID } from 'crypto'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { VoiceTranscribeRequest, VoiceTranscribeResult } from '@shared/types'
+import { app } from 'electron'
+import { detectSpeechLanguage } from '@shared/characters'
+import {
+  LanguageMode,
+  SpeechLanguage,
+  VoiceTranscribeRequest,
+  VoiceTranscribeResult,
+  WhisperStatus
+} from '@shared/types'
 import { ConfigStore, getEffectiveModel } from './configStore'
 import { normalizeOpenAIBaseUrl } from './providers/streamUtils'
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta'
+const WHISPER_MODEL_NAME = 'ggml-large-v3-turbo-q5_0.bin'
+
+function cleanWhisperTranscript(raw: string): string {
+  return raw
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\([^)]*(music|applause|laughter|silence|blank)[^)]*\)/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 
 export class VoiceService {
   private activePartialController: AbortController | null = null
+  private activeWhisperChild: ChildProcess | null = null
 
   constructor(private readonly configStore: ConfigStore) {}
+
+  private resolveWhisperDir(): string {
+    const candidates = [
+      process.env['PORTABLE_EXECUTABLE_DIR']
+        ? path.join(process.env['PORTABLE_EXECUTABLE_DIR'], 'resources', 'whisper')
+        : '',
+      process.resourcesPath ? path.join(process.resourcesPath, 'resources', 'whisper') : '',
+      path.join(path.dirname(app.getPath('exe')), 'resources', 'whisper'),
+      path.resolve(process.cwd(), 'resources', 'whisper')
+    ].filter(Boolean)
+
+    for (const dir of candidates) {
+      if (fs.existsSync(path.join(dir, 'whisper-cli.exe'))) {
+        return dir
+      }
+    }
+    return candidates[candidates.length - 1]
+  }
+
+  public getWhisperStatus(): WhisperStatus {
+    const whisperDir = this.resolveWhisperDir()
+    const exePath = path.join(whisperDir, 'whisper-cli.exe')
+    const modelPath = path.join(whisperDir, 'models', WHISPER_MODEL_NAME)
+    const binaryReady = fs.existsSync(exePath)
+    const modelReady = fs.existsSync(modelPath) && fs.statSync(modelPath).size > 200 * 1024 * 1024
+    const modelSizeMb = modelReady ? Math.round(fs.statSync(modelPath).size / 1048576) : 0
+    const threads = Math.max(4, Math.min(16, this.configStore.getConfig().localLlm.threads || 8))
+    return {
+      binaryReady,
+      modelReady,
+      modelName: WHISPER_MODEL_NAME,
+      modelSizeMb,
+      threads
+    }
+  }
+
+  public cancelActive(): void {
+    if (this.activePartialController) {
+      this.activePartialController.abort()
+      this.activePartialController = null
+    }
+    if (this.activeWhisperChild && !this.activeWhisperChild.killed) {
+      try {
+        this.activeWhisperChild.kill()
+      } catch {
+        // Ignore kill error
+      }
+      this.activeWhisperChild = null
+    }
+  }
 
   public async transcribe(req: VoiceTranscribeRequest): Promise<VoiceTranscribeResult> {
     const cfg = this.configStore.getConfig()
     const isPartial = Boolean(req.partial)
+    const langMode: LanguageMode = req.language ?? cfg.appearance.languageMode ?? 'auto'
 
-    if (this.activePartialController) {
-      this.activePartialController.abort()
-      this.activePartialController = null
+    this.cancelActive()
+
+    // 1. Primary On-Device Multilingual Whisper.cpp (Telugu, Hindi, English — 100% local)
+    const whisperStatus = this.getWhisperStatus()
+    if (
+      cfg.appearance.preferLocalStt &&
+      whisperStatus.binaryReady &&
+      whisperStatus.modelReady &&
+      req.wavBase64
+    ) {
+      try {
+        const text = await this.transcribeWithLocalWhisper(
+          req.wavBase64,
+          langMode,
+          whisperStatus.threads,
+          isPartial
+        )
+        const detectedLanguage: SpeechLanguage =
+          langMode === 'te' || langMode === 'hi' || langMode === 'en'
+            ? langMode
+            : detectSpeechLanguage(text)
+        return { ok: true, text, engine: 'whisper-local', detectedLanguage }
+      } catch (err) {
+        if (err instanceof Error && err.message === 'ABORTED') {
+          return { ok: true, text: '', engine: 'whisper-local' }
+        }
+        if (isPartial) {
+          return { ok: true, text: '', engine: 'whisper-local' }
+        }
+        // Fall through to Gemini or SAPI on final recording failure
+      }
     }
 
     const signal = isPartial
       ? (this.activePartialController = new AbortController()).signal
       : undefined
 
-    // 1. Gemini native multimodal audio transcription
+    // 2. Gemini native multimodal audio transcription (native Telugu/Hindi/English script)
     if (cfg.activeProvider === 'gemini' && cfg.gemini.apiKey.trim()) {
       try {
         const text = await this.transcribeWithGemini(
@@ -35,10 +132,15 @@ export class VoiceService {
           getEffectiveModel(cfg, 'gemini'),
           req.audioBase64,
           req.mimeType,
+          langMode,
           isPartial,
           signal
         )
-        return { ok: true, text, engine: 'gemini' }
+        const detectedLanguage: SpeechLanguage =
+          langMode === 'te' || langMode === 'hi' || langMode === 'en'
+            ? langMode
+            : detectSpeechLanguage(text)
+        return { ok: true, text, engine: 'gemini', detectedLanguage }
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') {
           return { ok: true, text: '', engine: 'gemini' }
@@ -55,26 +157,31 @@ export class VoiceService {
       }
     }
 
-    // 2. OpenAI-compatible /audio/transcriptions endpoint
+    // 3. OpenAI-compatible /audio/transcriptions endpoint
     if (cfg.activeProvider === 'custom' && cfg.custom.baseUrl.trim()) {
       try {
-        const text = await this.transcribeWithWhisper(
+        const text = await this.transcribeWithWhisperEndpoint(
           cfg.custom.baseUrl,
           cfg.custom.apiKey,
           req.audioBase64,
           req.mimeType,
+          langMode,
           signal
         )
-        return { ok: true, text, engine: 'whisper' }
+        return {
+          ok: true,
+          text,
+          engine: 'whisper',
+          detectedLanguage: detectSpeechLanguage(text)
+        }
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') {
           return { ok: true, text: '', engine: 'whisper' }
         }
-        // Auto-fallback to Windows SAPI if custom endpoint doesn't serve /audio/transcriptions
       }
     }
 
-    // 3. Offline Windows SAPI Speech Recognition fallback (Ollama or fallback)
+    // 4. Offline Windows SAPI fallback
     if (!req.wavBase64) {
       if (isPartial) {
         return { ok: true, text: '', engine: 'windows-sapi' }
@@ -88,18 +195,126 @@ export class VoiceService {
     return this.transcribeWithWindowsSapi(req.wavBase64, isPartial)
   }
 
+  private async transcribeWithLocalWhisper(
+    wavBase64: string,
+    langMode: LanguageMode,
+    threads: number,
+    isPartial: boolean
+  ): Promise<string> {
+    const whisperDir = this.resolveWhisperDir()
+    const exePath = path.join(whisperDir, 'whisper-cli.exe')
+    const modelPath = path.join(whisperDir, 'models', WHISPER_MODEL_NAME)
+
+    const id = randomUUID()
+    const tempWav = path.join(os.tmpdir(), `wiggy-wsp-${id}.wav`)
+    const outPrefix = path.join(os.tmpdir(), `wiggy-wsp-${id}`)
+    const outTxt = `${outPrefix}.txt`
+
+    try {
+      fs.writeFileSync(tempWav, Buffer.from(wavBase64, 'base64'))
+      const args = [
+        '-m',
+        modelPath,
+        '-f',
+        tempWav,
+        '-l',
+        langMode === 'auto' ? 'auto' : langMode,
+        '-t',
+        String(threads),
+        '--no-timestamps',
+        '-otxt',
+        '-of',
+        outPrefix,
+        '--no-prints'
+      ]
+
+      await new Promise<void>((resolve, reject) => {
+        const child = spawn(exePath, args, {
+          cwd: whisperDir,
+          windowsHide: true,
+          stdio: ['ignore', 'ignore', 'pipe']
+        })
+        this.activeWhisperChild = child
+
+        let stderrText = ''
+        let killedByCancel = false
+        const timer = setTimeout(() => {
+          killedByCancel = true
+          try {
+            child.kill()
+          } catch {
+            // Ignore timeout kill failure
+          }
+        }, isPartial ? 9000 : 25000)
+
+        child.stderr?.on('data', (chunk: Buffer) => {
+          stderrText = (stderrText + chunk.toString('utf-8')).slice(-600)
+        })
+        child.on('error', (err) => {
+          clearTimeout(timer)
+          if (this.activeWhisperChild === child) this.activeWhisperChild = null
+          reject(err)
+        })
+        child.on('close', (code) => {
+          clearTimeout(timer)
+          const wasActive = this.activeWhisperChild === child
+          if (wasActive) this.activeWhisperChild = null
+          if (!wasActive || killedByCancel) {
+            reject(new Error('ABORTED'))
+            return
+          }
+          if (code === 0) {
+            resolve()
+          } else {
+            reject(new Error(stderrText.trim() || `whisper-cli exited with code ${code}`))
+          }
+        })
+      })
+
+      if (!fs.existsSync(outTxt)) {
+        if (isPartial) return ''
+        throw new Error('No transcript produced by local Whisper.')
+      }
+
+      const raw = fs.readFileSync(outTxt, 'utf-8')
+      const cleaned = cleanWhisperTranscript(raw)
+      if (!cleaned && !isPartial) {
+        throw new Error('No speech detected.')
+      }
+      return cleaned
+    } finally {
+      for (const p of [tempWav, outTxt]) {
+        try {
+          if (fs.existsSync(p)) fs.unlinkSync(p)
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+    }
+  }
+
   private async transcribeWithGemini(
     apiKey: string,
     modelId: string,
     audioBase64: string,
     mimeType: string,
+    langMode: LanguageMode,
     isPartial: boolean,
     signal?: AbortSignal
   ): Promise<string> {
     const cleanMime = mimeType.split(';')[0] || 'audio/webm'
+    const langHint =
+      langMode === 'te'
+        ? 'The speaker is speaking Telugu; transcribe strictly in native Telugu script (తెలుగు).'
+        : langMode === 'hi'
+          ? 'The speaker is speaking Hindi; transcribe strictly in native Devanagari script (हिन्दी).'
+          : langMode === 'en'
+            ? 'The speaker is speaking English.'
+            : 'The speaker may speak Telugu (తెలుగు), Hindi (हिन्दी), or English. Always preserve the exact native script spoken.'
+
     const instruction = isPartial
-      ? 'Transcribe the exact words spoken so far in this audio verbatim. Return ONLY the exact words heard with no quotes, labels, or commentary. If no intelligible words are heard yet, return an empty string.'
-      : 'Transcribe the exact words spoken in this audio verbatim into plain text. Return ONLY the exact spoken words with no quotes, markdown, or commentary.'
+      ? `Transcribe the exact words spoken so far verbatim. ${langHint} Return ONLY the exact words heard with no quotes, labels, or commentary. If no intelligible words are heard yet, return an empty string.`
+      : `Transcribe the exact words spoken verbatim into plain text. ${langHint} Return ONLY the exact spoken words with no quotes, markdown, or commentary.`
 
     const response = await fetch(
       `${GEMINI_API_BASE}/models/${encodeURIComponent(modelId)}:generateContent`,
@@ -115,9 +330,7 @@ export class VoiceService {
             {
               role: 'user',
               parts: [
-                {
-                  text: instruction
-                },
+                { text: instruction },
                 {
                   inlineData: {
                     mimeType: cleanMime,
@@ -127,9 +340,7 @@ export class VoiceService {
               ]
             }
           ],
-          generationConfig: {
-            temperature: 0
-          }
+          generationConfig: { temperature: 0 }
         })
       }
     )
@@ -154,11 +365,12 @@ export class VoiceService {
     return text
   }
 
-  private async transcribeWithWhisper(
+  private async transcribeWithWhisperEndpoint(
     baseUrl: string,
     apiKey: string,
     audioBase64: string,
     mimeType: string,
+    langMode: LanguageMode,
     signal?: AbortSignal
   ): Promise<string> {
     const normalized = normalizeOpenAIBaseUrl(baseUrl)
@@ -169,6 +381,9 @@ export class VoiceService {
     const form = new FormData()
     form.append('file', new Blob([buffer], { type: cleanMime }), `speech.${ext}`)
     form.append('model', 'whisper-1')
+    if (langMode !== 'auto') {
+      form.append('language', langMode)
+    }
 
     const headers: Record<string, string> = {}
     if (apiKey.trim()) {
@@ -235,11 +450,7 @@ export class VoiceService {
 
       if (!transcript) {
         if (isPartial) {
-          return {
-            ok: true,
-            text: '',
-            engine: 'windows-sapi'
-          }
+          return { ok: true, text: '', engine: 'windows-sapi' }
         }
         return {
           ok: false,
@@ -248,11 +459,7 @@ export class VoiceService {
         }
       }
 
-      return {
-        ok: true,
-        text: transcript,
-        engine: 'windows-sapi'
-      }
+      return { ok: true, text: transcript, engine: 'windows-sapi', detectedLanguage: 'en' }
     } catch (err) {
       return {
         ok: false,

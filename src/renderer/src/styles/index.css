@@ -5,44 +5,52 @@
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --app-bg: #111113;
-  --app-sidebar: #161619;
-  --app-surface: #1b1b1f;
-  --app-surface-subtle: #141418;
-  --app-surface-hover: #232329;
-  --app-border: rgba(255, 255, 255, 0.09);
-  --app-border-strong: rgba(255, 255, 255, 0.22);
-  --app-text: #f4f4f5;
-  --app-text-secondary: #a1a1aa;
-  --app-text-muted: #71717a;
-  --app-primary-bg: #f4f4f5;
-  --app-primary-fg: #111113;
-  --app-accent-tint: rgba(255, 255, 255, 0.08);
-  --app-widget-bg: 24, 24, 28;
-  --app-code-bg: #131317;
-  --app-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 26px -14px rgba(0, 0, 0, 0.7);
-  --app-shadow-strong: 0 4px 16px rgba(0, 0, 0, 0.45), 0 20px 44px -16px rgba(0, 0, 0, 0.85);
+  --app-bg: #0a0b0e;
+  --app-sidebar: #0e1015;
+  --app-surface: #13161d;
+  --app-surface-subtle: #0f1218;
+  --app-surface-hover: #1b1f29;
+  --app-border: rgba(255, 255, 255, 0.08);
+  --app-border-strong: rgba(255, 255, 255, 0.18);
+  --app-text: #f5f6f8;
+  --app-text-secondary: #a1a7b3;
+  --app-text-muted: #6c7382;
+  --app-primary-bg: #f5f6f8;
+  --app-primary-fg: #0a0b0e;
+  --app-accent: #6366f1;
+  --app-accent-soft: rgba(99, 102, 241, 0.15);
+  --app-accent-tint: rgba(255, 255, 255, 0.07);
+  --app-emerald: #10b981;
+  --app-emerald-soft: rgba(16, 185, 129, 0.14);
+  --app-widget-bg: 18, 20, 26;
+  --app-code-bg: #0c0e13;
+  --app-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px -14px rgba(0, 0, 0, 0.72);
+  --app-shadow-strong: 0 8px 28px rgba(0, 0, 0, 0.5), 0 24px 56px -18px rgba(0, 0, 0, 0.88);
 }
 
 [data-theme='light'] {
   color-scheme: light;
-  --app-bg: #f7f7f8;
-  --app-sidebar: #f1f2f4;
+  --app-bg: #f7f8fa;
+  --app-sidebar: #f0f2f6;
   --app-surface: #ffffff;
-  --app-surface-subtle: #f4f4f6;
-  --app-surface-hover: #e9eaee;
+  --app-surface-subtle: #f4f5f8;
+  --app-surface-hover: #e8ebf1;
   --app-border: rgba(15, 23, 42, 0.09);
-  --app-border-strong: rgba(15, 23, 42, 0.22);
-  --app-text: #111827;
-  --app-text-secondary: #52525b;
-  --app-text-muted: #71717a;
-  --app-primary-bg: #18181b;
+  --app-border-strong: rgba(15, 23, 42, 0.2);
+  --app-text: #0f172a;
+  --app-text-secondary: #475569;
+  --app-text-muted: #64748b;
+  --app-primary-bg: #0f172a;
   --app-primary-fg: #ffffff;
-  --app-accent-tint: rgba(15, 23, 42, 0.06);
+  --app-accent: #4f46e5;
+  --app-accent-soft: rgba(79, 70, 229, 0.1);
+  --app-accent-tint: rgba(15, 23, 42, 0.055);
+  --app-emerald: #059669;
+  --app-emerald-soft: rgba(5, 150, 105, 0.1);
   --app-widget-bg: 255, 255, 255;
-  --app-code-bg: #f4f4f6;
-  --app-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 24px -12px rgba(15, 23, 42, 0.14);
-  --app-shadow-strong: 0 4px 14px rgba(15, 23, 42, 0.08), 0 20px 40px -14px rgba(15, 23, 42, 0.18);
+  --app-code-bg: #f1f3f7;
+  --app-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px -12px rgba(15, 23, 42, 0.13);
+  --app-shadow-strong: 0 8px 24px rgba(15, 23, 42, 0.09), 0 24px 48px -16px rgba(15, 23, 42, 0.2);
 }
 
 html,
@@ -51,7 +59,8 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 body.mode-dashboard {
@@ -70,10 +79,10 @@ body.mode-widget #root {
   user-select: none;
 }
 
-/* Native Ollama / Wispr Flow clean surface panels */
+/* Raycast x Linear x Wispr Flow x Ollama Studio surfaces */
 .hud-panel {
   background: var(--app-surface);
-  backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(145%);
   border: 1px solid var(--app-border);
   box-shadow: var(--app-shadow);
 }
@@ -81,7 +90,32 @@ body.mode-widget #root {
 .hud-panel-solid {
   background: var(--app-surface);
   border: 1px solid var(--app-border);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.studio-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.studio-card:hover {
+  border-color: var(--app-border-strong);
+}
+
+.studio-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-subtle);
+  padding: 1px 5px;
+  font-family: ui-monospace, 'Cascadia Code', 'JetBrains Mono', monospace;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--app-text-secondary);
 }
 
 .wispr-pill {
@@ -110,7 +144,7 @@ body.mode-widget #root {
   background: var(--app-text-muted);
 }
 
-/* Minimalistic Ollama/Wispr adaptive normalization across shared & legacy utility classes */
+/* Adaptive normalization across legacy & shared views */
 .bg-obsidian,
 .bg-\[\#080B12\],
 .bg-\[\#080B12\]\/70,
@@ -149,7 +183,7 @@ body.mode-widget #root {
 
 .bg-sky-400:hover,
 .hover\:bg-sky-300:hover {
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
 .bg-sky-400 .text-slate-950,
@@ -199,9 +233,9 @@ body.mode-widget #root {
   background-color: var(--app-border-strong) !important;
 }
 
-/* Preserve readable status badge contrast in Light Mode */
 [data-theme='light'] .text-emerald-200,
-[data-theme='light'] .text-emerald-300 {
+[data-theme='light'] .text-emerald-300,
+[data-theme='light'] .text-emerald-400 {
   color: #047857 !important;
 }
 
@@ -217,10 +251,10 @@ body.mode-widget #root {
 
 [data-theme='light'] option {
   background-color: #ffffff !important;
-  color: #111827 !important;
+  color: #0f172a !important;
 }
 
 [data-theme='dark'] option {
-  background-color: #1b1b1f !important;
-  color: #f4f4f5 !important;
+  background-color: #13161d !important;
+  color: #f5f6f8 !important;
 }

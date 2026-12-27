@@ -27,10 +27,17 @@
 - **Focus-Safe ("Tab-Change Proof") Overlay (`showInactive` + `WS_EX_NOACTIVATE`)**: Summoning via hotkey, voice listening, live transcript, streaming, TTS playback, dragging, and button clicks keep your active browser tab or app focused (`0` `window.blur` or tab-switch events), with dynamic `Esc` instant exit while visible, explicit opt-in typing focus, and a 1-click `Ctrl+Shift+Space` preset.
 - **Minimal Light & Dark Mode UI**: Ollama Desktop / Wispr Flow-inspired minimalist interface with a synchronized 1-click Light/Dark theme switch across both the Dashboard and floating widget.
 - **Gemini Voice Mode Live Transcription**: Watch your exact spoken words appear word-by-word in real time (`You're speaking · Live`) as you talk via rolling VAD snapshots, with automatic silence detection and seamless fallback.
-- **Natural Offline Neural Voices (`Piper MIT` + Public Domain ONNX)**:
-  - Runs 100% locally using MIT-licensed **Piper** and audited Public Domain / CC0 neural voice models (`bryce`, `norman`, `john`, `ljspeech`) — plus custom `.onnx` import and 1-click catalog downloads.
-  - Abbreviation-safe streaming sentence chunker (`extractSpeakableChunk`), parallel next-sentence prefetching, native `--length_scale` prosody control, and Web Audio EQ + `DynamicsCompressorNode` limiter.
-  - Word-by-word **`Spoken Out · Live Caption`** highlights synced to audio playback.
+- **Native Telugu & Hindi + English (`Piper MIT` + On-Device `whisper.cpp`)**:
+  - Built-in Telugu (`venkatesh`, `padmavathi`, CC-BY-4.0) and Hindi (`pratham`, `priyamvada`, `rohan`) neural voices alongside English (`bryce`, `norman`, `john`, `ljspeech`) — auto-selected per sentence based on Unicode script (`తెలుగు` / `हिन्दी` / English).
+  - On-device multilingual speech recognition via **`whisper.cpp` (`ggml-large-v3-turbo-q5_0.bin`)** for lossless private Telugu, Hindi, and English transcripts.
+- **Smart Hybrid AI Router + Built-In `llama.cpp` & Ollama Hub**:
+  - Switch between **`Hybrid`**, **`Local`**, and **`Cloud`** right from the top bar or `Ctrl+Shift+M`.
+  - Run GGUF models (`Gemma 3 4B IT`, `Qwen 2.5 3B`, `Qwen 2.5 7B`, `Llama 3.2 3B`) directly inside WiggyAssi with 1-click download progress bars, **or** auto-detect installed local Ollama models automatically.
+- **Siri-Style Hands-Free Loop & Mid-Speech Barge-In**:
+  - Continuous echo-canceled conversation automatically reopens the mic after each reply (sleeping after 12s of silence) and lets you interrupt mid-speech without clicking any button.
+- **Redesigned Native Studio Dashboard + Windows Shortcuts**:
+  - Raycast × Linear × Wispr Flow × Ollama minimal interface with Light/Dark mode, **`Ctrl+K` Command Palette**, **`Ctrl+N`** new chat, **`Ctrl+1`–`6`** tab switching, **`Ctrl+Shift+L/M/T`**, and **`Ctrl+M`** dictation.
+  - Full SemVer milestone history maintained in **[CHANGELOG.md](CHANGELOG.md)** (`npm.cmd run version:record`).
 - **Siri-Behavior Overlay + Lock/Unlock Positioning (`Alt+Space` / `Ctrl+Shift+Space`)**:
   - Click the 3D character for voice listening in Focus-Safe mode, or click **Type** / the Keyboard icon when you explicitly want to type.
   - **Position Lock / Unlock** via hover micro-controls, tray menu, or Dashboard with DPI-safe pointer-capture dragging and snap-to-corner reset.
