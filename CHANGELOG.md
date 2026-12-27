@@ -5,6 +5,11 @@ Use `npm.cmd run version:record -- --type auto --title "..." --items "feat: ...;
 
 ---
 
+## [x] v2.1.1 — 2026-12-27 · Fix Hindi Language Stickiness & Auto-Migrate Smart Hybrid STT
+- **fix:** Auto-migrate stale preferLocalStt=true from v2.0.0 configs to Smart Hybrid STT (configVersion 2) so Gemini accurately distinguishes Telugu, Hindi, and English
+- **fix:** Hardened detectSpeechLanguage against stray Devanagari/Tamil Whisper artifacts and added local Whisper Telugu retry on Tamil hallucination
+- **fix:** Added symmetric per-turn English/Telugu/Hindi LLM language enforcement to prevent multi-turn Hindi stickiness
+
 ## [x] v2.1.0 — 2026-12-27 · Warm Piper TTS Pool, Voice Speed Controls & Telugu/Hindi Accuracy Fix
 - **feat:** Replaced cold Piper spawning with warm --json-input worker pool (~7x faster TTS) and background pre-warming
 - **feat:** Added Voice Talking Speed slider (0.8x-1.5x), brisk Indic pace calibration, crisp Indic Studio Clarity DSP, and faster first-sentence streaming

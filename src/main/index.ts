@@ -221,12 +221,10 @@ if (!singleInstance) {
         }
         const langInstruction =
           effectiveLang === 'te'
-            ? 'CRITICAL LANGUAGE RULE: The user is speaking TELUGU. You MUST respond strictly in natural, conversational Telugu using native Telugu script (తెలుగు). NEVER respond in Hindi or Devanagari. Keep voice replies crisp and concise.'
+            ? "CRITICAL LANGUAGE RULE: The user's CURRENT message is in TELUGU. You MUST respond strictly in natural, conversational Telugu using native Telugu script (తెలుగు), even if earlier messages in this session were in Hindi or English. NEVER respond in Hindi or Devanagari. Keep voice replies crisp and concise."
             : effectiveLang === 'hi'
-              ? 'CRITICAL LANGUAGE RULE: The user is speaking HINDI. You MUST respond strictly in natural, conversational Hindi using native Devanagari script (हिन्दी). Keep voice replies crisp and concise.'
-              : effectiveLang === 'en' && langMode === 'en'
-                ? 'Respond in clear, concise, natural English.'
-                : 'Match the user exact spoken language (Telugu -> తెలుగు script, Hindi -> हिन्दी Devanagari, English -> English). Never confuse Telugu with Hindi. Keep voice replies crisp and concise.'
+              ? "CRITICAL LANGUAGE RULE: The user's CURRENT message is in HINDI. You MUST respond strictly in natural, conversational Hindi using native Devanagari script (हिन्दी), even if earlier messages in this session were in English or Telugu. Keep voice replies crisp and concise."
+              : "CRITICAL LANGUAGE RULE: The user's CURRENT message is in ENGLISH. You MUST respond strictly in clear, concise, natural English, even if earlier messages in this session were in Hindi or Telugu. NEVER respond in Hindi or Telugu unless the user explicitly asks you to translate or speak in that language."
         historyMessages.push({ role: 'system', content: langInstruction })
         // Build multi-turn context excluding the empty assistant placeholder
         const prior = session.messages.slice(0, -1).filter((m) => !m.error && m.content.trim())

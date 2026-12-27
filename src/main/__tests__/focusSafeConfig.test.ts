@@ -85,4 +85,52 @@ describe('focusSafeOverlay configuration', () => {
     expect(cfg.appearance.activeCharacter).toBe('aegis')
     expect(cfg.appearance.focusSafeOverlay).toBe(true)
   })
+
+  it('auto-migrates legacy preferLocalStt=true without configVersion to Smart Hybrid STT and persists configVersion=2', () => {
+    const dir = makeTempDir()
+    const legacyConfigPath = path.join(dir, 'config.json')
+    fs.writeFileSync(
+      legacyConfigPath,
+      JSON.stringify({
+        activeProvider: 'gemini',
+        aiRoutingMode: 'hybrid',
+        appearance: {
+          preferLocalStt: true,
+          languageMode: 'auto'
+        }
+      }),
+      'utf-8'
+    )
+
+    const store = new ConfigStore()
+    const cfg = store.getConfig()
+    expect(cfg.appearance.preferLocalStt).toBe(false)
+    expect(cfg.configVersion).toBe(2)
+
+    const persisted = JSON.parse(fs.readFileSync(legacyConfigPath, 'utf-8')) as {
+      configVersion?: number
+      appearance?: { preferLocalStt?: boolean }
+    }
+    expect(persisted.configVersion).toBe(2)
+    expect(persisted.appearance?.preferLocalStt).toBe(false)
+  })
+
+  it('preserves preferLocalStt=true when configVersion is already 2', () => {
+    const dir = makeTempDir()
+    fs.writeFileSync(
+      path.join(dir, 'config.json'),
+      JSON.stringify({
+        configVersion: 2,
+        activeProvider: 'gemini',
+        appearance: {
+          preferLocalStt: true
+        }
+      }),
+      'utf-8'
+    )
+
+    const store = new ConfigStore()
+    expect(store.getConfig().appearance.preferLocalStt).toBe(true)
+    expect(store.getConfig().configVersion).toBe(2)
+  })
 })

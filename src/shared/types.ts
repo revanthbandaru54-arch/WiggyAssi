@@ -103,6 +103,7 @@ export interface AppearanceConfig {
 }
 
 export interface AppConfig {
+  configVersion?: number
   activeProvider: ProviderType
   aiRoutingMode: AiRoutingMode
   localLlm: LocalLlmConfig

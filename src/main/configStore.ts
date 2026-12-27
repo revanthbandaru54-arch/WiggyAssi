@@ -12,10 +12,12 @@ import {
 } from '@shared/types'
 
 const ENC_PREFIX = 'enc:'
+export const CURRENT_CONFIG_VERSION = 2
 
 export function createDefaultConfig(): AppConfig {
   const defaultThreads = Math.max(4, Math.min(16, Math.floor((os.cpus()?.length || 8) / 2)))
   return {
+    configVersion: CURRENT_CONFIG_VERSION,
     activeProvider: 'gemini',
     aiRoutingMode: 'hybrid',
     localLlm: {
@@ -121,10 +123,14 @@ function decryptSecret(stored: unknown): string {
 export class ConfigStore {
   private readonly filePath: string
   private config: AppConfig
+  private migratedOnLoad = false
 
   constructor() {
     this.filePath = path.join(app.getPath('userData'), 'config.json')
     this.config = this.load()
+    if (this.migratedOnLoad) {
+      this.save()
+    }
   }
 
   public isEncryptionAvailable(): boolean {
@@ -359,6 +365,7 @@ export class ConfigStore {
         return defaults
       }
       const raw = JSON.parse(fs.readFileSync(this.filePath, 'utf-8')) as Record<string, unknown>
+      const savedVersion = typeof raw.configVersion === 'number' ? raw.configVersion : 1
       const geminiRaw = (raw.gemini as Record<string, unknown> | undefined) ?? {}
       const ollamaRaw = (raw.ollama as Record<string, unknown> | undefined) ?? {}
       const customRaw = (raw.custom as Record<string, unknown> | undefined) ?? {}
@@ -531,6 +538,15 @@ export class ConfigStore {
               : defaults.appearance.characterVoiceOverrides
         }
       })
+
+      if (savedVersion < CURRENT_CONFIG_VERSION) {
+        // One-time migration from v2.0.0's local-Whisper-first default to Smart Hybrid STT
+        merged.appearance.preferLocalStt = false
+        merged.configVersion = CURRENT_CONFIG_VERSION
+        this.migratedOnLoad = true
+      } else {
+        merged.configVersion = savedVersion
+      }
 
       return merged
     } catch {

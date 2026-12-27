@@ -13,6 +13,11 @@ describe('detectSpeechLanguage', () => {
     expect(detectSpeechLanguage('React hooks గురించి తెలుగులో వివరంగా చెప్పండి')).toBe('te')
     expect(detectSpeechLanguage('TypeScript के बारे में विस्तार से बताइए।')).toBe('hi')
   })
+
+  it('ignores stray Devanagari/Tamil Whisper artifacts instead of misfiring as Hindi', () => {
+    expect(detectSpeechLanguage('हाई நீன் ரேவந்த் என்ன் நீன் விசார்ப்பாட்னம்லா உண்டான்')).toBe('en')
+    expect(detectSpeechLanguage('हा hello how are you doing today')).toBe('en')
+  })
 })
 
 describe('resolveVoiceForLanguage', () => {

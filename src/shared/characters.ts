@@ -365,8 +365,26 @@ export function detectSpeechLanguage(text: string): VoiceLanguage {
   if (!text) return 'en'
   const teluguCount = (text.match(/[\u0C00-\u0C7F]/g) ?? []).length
   const hindiCount = (text.match(/[\u0900-\u097F]/g) ?? []).length
-  if (teluguCount >= 2 && teluguCount >= hindiCount) return 'te'
-  if (hindiCount >= 2 && hindiCount > teluguCount) return 'hi'
+  // Other Indic scripts (Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Kannada, Malayalam)
+  const otherIndicCount = (text.match(/[\u0980-\u0BFF\u0C80-\u0D7F]/g) ?? []).length
+  const latinCount = (text.match(/[A-Za-z]/g) ?? []).length
+  const totalLetters = Math.max(1, teluguCount + hindiCount + otherIndicCount + latinCount)
+
+  if (
+    teluguCount >= 2 &&
+    teluguCount >= hindiCount &&
+    (teluguCount / totalLetters >= 0.25 || teluguCount >= 5)
+  ) {
+    return 'te'
+  }
+  if (
+    hindiCount >= 2 &&
+    hindiCount > teluguCount &&
+    hindiCount >= otherIndicCount &&
+    (hindiCount / totalLetters >= 0.3 || (hindiCount >= 5 && otherIndicCount < hindiCount))
+  ) {
+    return 'hi'
+  }
   return 'en'
 }
 

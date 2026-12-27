@@ -221,6 +221,96 @@ export class VoiceService {
     return this.transcribeWithWindowsSapi(req.wavBase64, isPartial)
   }
 
+  private async runWhisperOnce(
+    exePath: string,
+    modelPath: string,
+    whisperDir: string,
+    tempWav: string,
+    outPrefix: string,
+    outTxt: string,
+    whisperLang: string,
+    threads: number,
+    langMode: LanguageMode,
+    isPartial: boolean
+  ): Promise<string> {
+    try {
+      if (fs.existsSync(outTxt)) fs.unlinkSync(outTxt)
+    } catch {
+      // Ignore stale output cleanup errors
+    }
+
+    const args = [
+      '-m',
+      modelPath,
+      '-f',
+      tempWav,
+      '-l',
+      whisperLang,
+      '-t',
+      String(threads),
+      '-bo',
+      '1',
+      '-bs',
+      '1',
+      '--no-fallback',
+      '--no-timestamps',
+      '-otxt',
+      '-of',
+      outPrefix,
+      '--no-prints'
+    ]
+
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(exePath, args, {
+        cwd: whisperDir,
+        windowsHide: true,
+        stdio: ['ignore', 'ignore', 'pipe']
+      })
+      this.activeWhisperChild = child
+
+      let stderrText = ''
+      let killedByCancel = false
+      const timer = setTimeout(() => {
+        killedByCancel = true
+        try {
+          child.kill()
+        } catch {
+          // Ignore timeout kill failure
+        }
+      }, isPartial ? 8000 : 22000)
+
+      child.stderr?.on('data', (chunk: Buffer) => {
+        stderrText = (stderrText + chunk.toString('utf-8')).slice(-600)
+      })
+      child.on('error', (err) => {
+        clearTimeout(timer)
+        if (this.activeWhisperChild === child) this.activeWhisperChild = null
+        reject(err)
+      })
+      child.on('close', (code) => {
+        clearTimeout(timer)
+        const wasActive = this.activeWhisperChild === child
+        if (wasActive) this.activeWhisperChild = null
+        if (!wasActive || killedByCancel) {
+          reject(new Error('ABORTED'))
+          return
+        }
+        if (code === 0) {
+          resolve()
+        } else {
+          reject(new Error(stderrText.trim() || `whisper-cli exited with code ${code}`))
+        }
+      })
+    })
+
+    if (!fs.existsSync(outTxt)) {
+      return ''
+    }
+
+    const raw = fs.readFileSync(outTxt, 'utf-8')
+    return cleanWhisperTranscript(raw, langMode)
+  }
+
   private async transcribeWithLocalWhisper(
     wavBase64: string,
     langMode: LanguageMode,
@@ -238,78 +328,52 @@ export class VoiceService {
 
     try {
       fs.writeFileSync(tempWav, Buffer.from(wavBase64, 'base64'))
-      const args = [
-        '-m',
+      const initialLang = langMode === 'auto' ? 'auto' : langMode
+      let cleaned = await this.runWhisperOnce(
+        exePath,
         modelPath,
-        '-f',
+        whisperDir,
         tempWav,
-        '-l',
-        langMode === 'auto' ? 'auto' : langMode,
-        '-t',
-        String(threads),
-        '-bo',
-        '1',
-        '-bs',
-        '1',
-        '--no-fallback',
-        '--no-timestamps',
-        '-otxt',
-        '-of',
         outPrefix,
-        '--no-prints'
-      ]
+        outTxt,
+        initialLang,
+        threads,
+        langMode,
+        isPartial
+      )
 
-      await new Promise<void>((resolve, reject) => {
-        const child = spawn(exePath, args, {
-          cwd: whisperDir,
-          windowsHide: true,
-          stdio: ['ignore', 'ignore', 'pipe']
-        })
-        this.activeWhisperChild = child
-
-        let stderrText = ''
-        let killedByCancel = false
-        const timer = setTimeout(() => {
-          killedByCancel = true
-          try {
-            child.kill()
-          } catch {
-            // Ignore timeout kill failure
+      // When auto-detect hallucinates unexpected Tamil/Kannada/Malayalam script (common with Telugu),
+      // retry once explicitly in Telugu mode on the same audio buffer.
+      if (
+        langMode === 'auto' &&
+        !isPartial &&
+        /[\u0B80-\u0BFF\u0C80-\u0D7F]{3,}/.test(cleaned)
+      ) {
+        try {
+          const teRetry = await this.runWhisperOnce(
+            exePath,
+            modelPath,
+            whisperDir,
+            tempWav,
+            outPrefix,
+            outTxt,
+            'te',
+            threads,
+            'te',
+            false
+          )
+          if (/[\u0C00-\u0C7F]{2,}/.test(teRetry)) {
+            cleaned = teRetry
           }
-        }, isPartial ? 8000 : 22000)
-
-        child.stderr?.on('data', (chunk: Buffer) => {
-          stderrText = (stderrText + chunk.toString('utf-8')).slice(-600)
-        })
-        child.on('error', (err) => {
-          clearTimeout(timer)
-          if (this.activeWhisperChild === child) this.activeWhisperChild = null
-          reject(err)
-        })
-        child.on('close', (code) => {
-          clearTimeout(timer)
-          const wasActive = this.activeWhisperChild === child
-          if (wasActive) this.activeWhisperChild = null
-          if (!wasActive || killedByCancel) {
-            reject(new Error('ABORTED'))
-            return
-          }
-          if (code === 0) {
-            resolve()
-          } else {
-            reject(new Error(stderrText.trim() || `whisper-cli exited with code ${code}`))
-          }
-        })
-      })
-
-      if (!fs.existsSync(outTxt)) {
-        if (isPartial) return ''
-        throw new Error('No transcript produced by local Whisper.')
+        } catch (err) {
+          if (err instanceof Error && err.message === 'ABORTED') throw err
+        }
       }
 
-      const raw = fs.readFileSync(outTxt, 'utf-8')
-      const cleaned = cleanWhisperTranscript(raw, langMode)
       if (!cleaned && !isPartial) {
+        if (!fs.existsSync(outTxt)) {
+          throw new Error('No transcript produced by local Whisper.')
+        }
         throw new Error('No speech detected.')
       }
       return cleaned
@@ -341,7 +405,7 @@ export class VoiceService {
           ? 'The speaker is speaking HINDI. Transcribe strictly in native Devanagari script (हिन्दी).'
           : langMode === 'en'
             ? 'The speaker is speaking English.'
-            : 'Listen carefully to the spoken language: it may be Telugu (తెలుగు), Hindi (हिन्दी), or English (including Tenglish/Hinglish). NEVER transcribe Telugu speech in Hindi/Devanagari or Tamil script—if the speaker speaks Telugu, write it strictly in Telugu script (తెలుగు). If Hindi, write strictly in Devanagari (हिन्दी). If English, write in English.'
+            : 'Listen carefully to the spoken language: it may be Telugu (తెలుగు), Hindi (हिन्दी), or English (including Tenglish/Hinglish). Carefully distinguish Telugu (e.g. nenu, meeru, ela unnaru, undi, chestunna, Visakhapatnam, Hyderabad) from Hindi and Tamil — NEVER transcribe Telugu speech in Hindi/Devanagari or Tamil script. Always transcribe Telugu strictly in Telugu script (తెలుగు), Hindi strictly in Devanagari (हिन्दी), and English in English.'
 
     const instruction = isPartial
       ? `Transcribe the exact words spoken so far verbatim. ${langHint} Return ONLY the exact words heard with no quotes, labels, or commentary. If no intelligible words are heard yet, return an empty string.`
