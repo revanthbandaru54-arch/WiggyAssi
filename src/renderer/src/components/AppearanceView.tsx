@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   Cpu,
   Keyboard,
@@ -17,7 +17,9 @@ import {
   Unlock,
   Volume2
 } from 'lucide-react'
+import { OPEN_SOURCE_VOICE_CATALOG, resolveCharacter } from '@shared/characters'
 import { AnimationIntensity, PublicConfig, ThemeMode, WidgetRuntimeState } from '@shared/types'
+import { SpeechSpeaker } from '../utils/speechSpeaker'
 
 interface AppearanceViewProps {
   config: PublicConfig
@@ -56,6 +58,68 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
   const [hotkey, setHotkey] = useState(config.hotkeys.summonWidget)
   const [capturingHotkey, setCapturingHotkey] = useState(false)
   const [hotkeyMessage, setHotkeyMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [testingLang, setTestingLang] = useState<'en' | 'te' | 'hi' | null>(null)
+  const testerRef = useRef<SpeechSpeaker | null>(null)
+
+  useEffect(() => {
+    testerRef.current = new SpeechSpeaker((isNowSpeaking) => {
+      if (!isNowSpeaking) setTestingLang(null)
+    })
+    return () => {
+      testerRef.current?.stop()
+    }
+  }, [])
+
+  const testVoice = (lang: 'en' | 'te' | 'hi'): void => {
+    if (!testerRef.current) return
+    if (testingLang === lang) {
+      testerRef.current.stop()
+      setTestingLang(null)
+      return
+    }
+    const activeChar = resolveCharacter(
+      config.appearance.activeCharacter,
+      config.appearance.customCharacters,
+      config.appearance.characterVoiceOverrides
+    )
+    testerRef.current.configureVoice(
+      activeChar.voiceId,
+      lang === 'en' ? 'studio' : 'clean',
+      activeChar.rateOverride,
+      {
+        characterId: activeChar.id,
+        englishVoiceId: config.appearance.englishVoiceId,
+        teluguVoiceId: config.appearance.teluguVoiceId,
+        hindiVoiceId: config.appearance.hindiVoiceId,
+        voiceSpeed: config.appearance.voiceSpeed ?? 1.12
+      }
+    )
+    setTestingLang(lang)
+    if (lang === 'en') {
+      const targetVoice =
+        config.appearance.englishVoiceId && config.appearance.englishVoiceId !== 'auto'
+          ? config.appearance.englishVoiceId
+          : activeChar.voiceId
+      testerRef.current.speakAll(
+        'Hello! Studio voice mastering is active and ready whenever you want to interrupt.',
+        { voiceId: targetVoice, dspPreset: 'studio' }
+      )
+    } else if (lang === 'te') {
+      testerRef.current.speakAll(
+        'నమస్కారం! తెలుగు వాయిస్ ఇప్పుడు మరింత స్పష్టంగా వినిపిస్తోంది.',
+        { voiceId: config.appearance.teluguVoiceId }
+      )
+    } else {
+      testerRef.current.speakAll(
+        'नमस्ते! हिंदी आवाज़ अब बिल्कुल साफ़ और स्वाभाविक है।',
+        { voiceId: config.appearance.hindiVoiceId }
+      )
+    }
+  }
+
+  const bundledEnglishVoices = OPEN_SOURCE_VOICE_CATALOG.filter(
+    (v) => v.language === 'en' && v.bundled
+  )
 
   useEffect(() => {
     setHotkey(config.hotkeys.summonWidget)
@@ -515,11 +579,48 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 border-t border-sky-400/10 pt-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 border-t border-sky-400/10 pt-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[11px] text-slate-400">
-                Preferred Telugu Voice (తెలుగు)
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="block text-[11px] text-slate-400">
+                  Preferred English Voice
+                </label>
+                <button
+                  type="button"
+                  onClick={() => testVoice('en')}
+                  className="inline-flex items-center gap-1 rounded-md border border-sky-400/20 px-1.5 py-0.5 text-[10px] text-sky-300 hover:bg-sky-400/15"
+                >
+                  <Volume2 className="h-2.5 w-2.5" />
+                  <span>{testingLang === 'en' ? 'Stop' : 'Test'}</span>
+                </button>
+              </div>
+              <select
+                value={config.appearance.englishVoiceId ?? 'auto'}
+                onChange={(e) => void updateAppearance({ englishVoiceId: e.target.value })}
+                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none"
+              >
+                <option value="auto">Auto (Follow Character)</option>
+                {bundledEnglishVoices.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="block text-[11px] text-slate-400">
+                  Preferred Telugu Voice (తెలుగు)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => testVoice('te')}
+                  className="inline-flex items-center gap-1 rounded-md border border-sky-400/20 px-1.5 py-0.5 text-[10px] text-sky-300 hover:bg-sky-400/15"
+                >
+                  <Volume2 className="h-2.5 w-2.5" />
+                  <span>{testingLang === 'te' ? 'Stop' : 'Test'}</span>
+                </button>
+              </div>
               <select
                 value={config.appearance.teluguVoiceId}
                 onChange={(e) => void updateAppearance({ teluguVoiceId: e.target.value })}
@@ -530,9 +631,19 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-slate-400">
-                Preferred Hindi Voice (हिन्दी)
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="block text-[11px] text-slate-400">
+                  Preferred Hindi Voice (हिन्दी)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => testVoice('hi')}
+                  className="inline-flex items-center gap-1 rounded-md border border-sky-400/20 px-1.5 py-0.5 text-[10px] text-sky-300 hover:bg-sky-400/15"
+                >
+                  <Volume2 className="h-2.5 w-2.5" />
+                  <span>{testingLang === 'hi' ? 'Stop' : 'Test'}</span>
+                </button>
+              </div>
               <select
                 value={config.appearance.hindiVoiceId}
                 onChange={(e) => void updateAppearance({ hindiVoiceId: e.target.value })}

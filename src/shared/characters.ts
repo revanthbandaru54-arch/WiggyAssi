@@ -26,12 +26,12 @@ export const DSP_PRESETS: Record<DspPresetId, DspSettings> = {
     id: 'youthful',
     label: 'Youthful Crisp DSP',
     playbackRate: 1.0,
-    lengthScale: 0.94,
-    bassGainDb: 0.5,
-    midFreqHz: 2800,
-    midGainDb: 1.5,
-    midQ: 0.8,
-    trebleGainDb: 1.2,
+    lengthScale: 0.98,
+    bassGainDb: 0.6,
+    midFreqHz: 2600,
+    midGainDb: 1.0,
+    midQ: 0.85,
+    trebleGainDb: 0.9,
     metallicMaskMix: 0
   },
   'iron-mask': {
@@ -50,24 +50,24 @@ export const DSP_PRESETS: Record<DspPresetId, DspSettings> = {
     id: 'studio',
     label: 'Studio Clarity DSP',
     playbackRate: 1.0,
-    lengthScale: 0.98,
-    bassGainDb: 1.2,
-    midFreqHz: 2400,
-    midGainDb: 1.2,
+    lengthScale: 0.99,
+    bassGainDb: 0.8,
+    midFreqHz: 2500,
+    midGainDb: 1.0,
     midQ: 0.9,
-    trebleGainDb: 1.0,
+    trebleGainDb: 0.9,
     metallicMaskMix: 0
   },
   holo: {
     id: 'holo',
     label: 'Bright Holo DSP',
     playbackRate: 1.0,
-    lengthScale: 0.96,
-    bassGainDb: 0,
-    midFreqHz: 3000,
-    midGainDb: 1.4,
-    midQ: 0.9,
-    trebleGainDb: 1.4,
+    lengthScale: 0.98,
+    bassGainDb: 0.3,
+    midFreqHz: 2800,
+    midGainDb: 1.0,
+    midQ: 0.85,
+    trebleGainDb: 1.0,
     metallicMaskMix: 0
   },
   sovereign: {
@@ -111,6 +111,28 @@ export interface OpenSourceCatalogVoice {
 }
 
 export const OPEN_SOURCE_VOICE_CATALOG: OpenSourceCatalogVoice[] = [
+  {
+    id: 'cori',
+    label: 'Cori · High UK Female (HQ)',
+    modelPrefix: 'en_GB-cori-high',
+    baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/cori/high',
+    license: 'Public Domain (LibriVox)',
+    description: 'Studio-grade high-quality 28M-parameter UK English female neural voice',
+    language: 'en',
+    gender: 'female',
+    bundled: true
+  },
+  {
+    id: 'ljspeech-hq',
+    label: 'LJSpeech · High US Female (HQ)',
+    modelPrefix: 'en_US-ljspeech-high',
+    baseUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/high',
+    license: 'Public Domain (LJ Speech)',
+    description: 'Studio-grade high-quality 28M-parameter US English female neural voice',
+    language: 'en',
+    gender: 'female',
+    bundled: true
+  },
   {
     id: 'bryce',
     label: 'Bryce · Bright US Male',
@@ -312,7 +334,7 @@ export const BUILT_IN_CHARACTERS: CharacterDefinition[] = [
     tagline: 'Expressive LED visor droid with holographic receiver & wave orb',
     archetype: 'nova',
     accentHex: '#60A5FA',
-    voiceId: 'ljspeech',
+    voiceId: 'cori',
     dspPreset: 'holo',
     placeholder: 'Ask Nova…',
     personaPrompt:
@@ -328,7 +350,7 @@ export const BUILT_IN_CHARACTERS: CharacterDefinition[] = [
     tagline: 'Modern pearl-and-charcoal sculpted mascot with smooth cyan optics & crimson trim',
     archetype: 'aegis',
     accentHex: '#7DD3FC',
-    voiceId: 'john',
+    voiceId: 'ljspeech-hq',
     dspPreset: 'studio',
     placeholder: 'Ask Aegis…',
     personaPrompt:
@@ -391,7 +413,7 @@ export function detectSpeechLanguage(text: string): VoiceLanguage {
 export function resolveVoiceForLanguage(
   character: Pick<CharacterDefinition, 'id' | 'voiceId'>,
   lang: VoiceLanguage,
-  prefs?: { teluguVoiceId?: string; hindiVoiceId?: string }
+  prefs?: { englishVoiceId?: string; teluguVoiceId?: string; hindiVoiceId?: string }
 ): string {
   if (lang === 'te') {
     const custom = prefs?.teluguVoiceId?.trim()
@@ -408,6 +430,10 @@ export function resolveVoiceForLanguage(
       return custom
     }
     return character.id === 'nova' ? 'priyamvada' : 'pratham'
+  }
+  const enPref = prefs?.englishVoiceId?.trim()
+  if (enPref && enPref !== 'auto') {
+    return enPref
   }
   return character.voiceId
 }

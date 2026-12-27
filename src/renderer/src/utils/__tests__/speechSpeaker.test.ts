@@ -10,6 +10,7 @@ import {
   getActiveWordIndex,
   sanitizeTextForSpeech
 } from '../speechSpeaker'
+import { computeAdaptiveBargeInThreshold } from '../audioRecorder'
 
 describe('sanitizeTextForSpeech', () => {
   it('replaces fenced code blocks and strips markdown formatting', () => {
@@ -33,7 +34,10 @@ describe('sanitizeTextForSpeech', () => {
     )
   })
 
-  it('returns empty string for blank input', () => {
+  it('strips raw URLs cleanly and returns empty string for blank input', () => {
+    expect(sanitizeTextForSpeech('See https://github.com/revanthbandaru54-arch/WiggyAssi for details.')).toBe(
+      'See for details.'
+    )
     expect(sanitizeTextForSpeech('   \n  ')).toBe('')
   })
 })
@@ -101,5 +105,14 @@ describe('word-by-word spoken annotation timings', () => {
     expect(getActiveWordIndex(timings, 0)).toBe(0)
     expect(getActiveWordIndex(timings, timings[1].startSec + 0.01)).toBe(1)
     expect(getActiveWordIndex(timings, 5.0)).toBe(2)
+  })
+})
+
+describe('computeAdaptiveBargeInThreshold', () => {
+  it('uses low threshold when silent/thinking and adapts safely while speaking', () => {
+    expect(computeAdaptiveBargeInThreshold(false, 0.03)).toBe(0.022)
+    expect(computeAdaptiveBargeInThreshold(true, 0.01)).toBe(0.026)
+    expect(computeAdaptiveBargeInThreshold(true, 0.025)).toBeCloseTo(0.03625, 5)
+    expect(computeAdaptiveBargeInThreshold(true, 0.06)).toBe(0.05)
   })
 })

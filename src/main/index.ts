@@ -267,7 +267,8 @@ if (!singleInstance) {
               messageId: assistantMsg.id,
               fullContent: finalContent,
               latencyMs: res.latencyMs,
-              done: true
+              done: true,
+              aborted: res.aborted
             } satisfies StreamEvent)
           } catch (err) {
             const message = err instanceof Error ? err.message : 'Assistant request failed'

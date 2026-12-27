@@ -102,6 +102,16 @@ export const WidgetOverlay: React.FC = () => {
   configRef.current = config
   const recordingRef = useRef(false)
   recordingRef.current = recording
+  const speakingRef = useRef(false)
+  speakingRef.current = speaking
+  const speakingLevelRef = useRef(0)
+  speakingLevelRef.current = speakingLevel
+  const streamingMsgIdRef = useRef<string | null>(null)
+  streamingMsgIdRef.current = streamingMsgId
+  const streamingActiveRef = useRef(false)
+  streamingActiveRef.current = widgetState.streaming
+  const interruptedMsgIdsRef = useRef<Set<string>>(new Set())
+  const interruptedTimerRef = useRef<number | null>(null)
   const showTextInputRef = useRef(false)
   showTextInputRef.current = showTextInput
   const widgetSessionIdRef = useRef<string | null>(null)
@@ -199,12 +209,26 @@ export const WidgetOverlay: React.FC = () => {
     }
   }, [resetInactivityTimer])
 
+  const markMsgInterrupted = useCallback((msgId?: string | null) => {
+    if (!msgId) return
+    const set = interruptedMsgIdsRef.current
+    set.add(msgId)
+    if (set.size > 20) {
+      const oldest = set.values().next().value
+      if (oldest) set.delete(oldest)
+    }
+  }, [])
+
   const stopAllAudio = useCallback(() => {
     liveSessionGenRef.current++
     liveSnapshotBusyRef.current = false
     if (relistenTimerRef.current !== null) {
       window.clearTimeout(relistenTimerRef.current)
       relistenTimerRef.current = null
+    }
+    if (interruptedTimerRef.current !== null) {
+      window.clearTimeout(interruptedTimerRef.current)
+      interruptedTimerRef.current = null
     }
     bargeInMonitorRef.current?.stop()
     if (recorderRef.current?.isRecording()) {
@@ -362,6 +386,13 @@ export const WidgetOverlay: React.FC = () => {
     liveEngineRef.current = undefined
     liveSnapshotBusyRef.current = false
     const myLiveGen = ++liveSessionGenRef.current
+    if (streamingMsgIdRef.current) {
+      markMsgInterrupted(streamingMsgIdRef.current)
+      setStreamingMsgId(null)
+    }
+    if (streamingActiveRef.current) {
+      void window.jarvisAPI.chat.stopStream()
+    }
     speakerRef.current?.stop()
 
     try {
@@ -445,12 +476,43 @@ export const WidgetOverlay: React.FC = () => {
   const startVoiceListeningRef = useRef(startVoiceListening)
   startVoiceListeningRef.current = startVoiceListening
 
+  const interruptAssistantAndListen = useCallback(
+    (existingStream?: MediaStream) => {
+      if (relistenTimerRef.current !== null) {
+        window.clearTimeout(relistenTimerRef.current)
+        relistenTimerRef.current = null
+      }
+      if (streamingMsgIdRef.current) {
+        markMsgInterrupted(streamingMsgIdRef.current)
+      }
+      if (latestPair?.assistant?.id && (streamingActiveRef.current || speakingRef.current)) {
+        markMsgInterrupted(latestPair.assistant.id)
+      }
+      setStreamingMsgId(null)
+      speakerRef.current?.stop()
+      void window.jarvisAPI.chat.stopStream()
+      setInterruptedNotice(true)
+      if (interruptedTimerRef.current !== null) {
+        window.clearTimeout(interruptedTimerRef.current)
+      }
+      interruptedTimerRef.current = window.setTimeout(() => {
+        setInterruptedNotice(false)
+        interruptedTimerRef.current = null
+      }, 2200)
+      void startVoiceListeningRef.current(existingStream)
+    },
+    [markMsgInterrupted, latestPair?.assistant?.id]
+  )
+
+  const interruptAssistantAndListenRef = useRef(interruptAssistantAndListen)
+  interruptAssistantAndListenRef.current = interruptAssistantAndListen
+
   const stopAllAudioRef = useRef(stopAllAudio)
   stopAllAudioRef.current = stopAllAudio
   const clearWidgetConversationRef = useRef(clearWidgetConversation)
   clearWidgetConversationRef.current = clearWidgetConversation
 
-  // Keep SpeechSpeaker synced with active character's Piper voice, DSP preset, speed & Indic voices
+  // Keep SpeechSpeaker synced with active character's Piper voice, DSP preset, speed & language voices
   useEffect(() => {
     speakerRef.current?.configureVoice(
       activeChar.voiceId,
@@ -458,6 +520,7 @@ export const WidgetOverlay: React.FC = () => {
       activeChar.rateOverride,
       {
         characterId: activeChar.id,
+        englishVoiceId: config?.appearance.englishVoiceId,
         teluguVoiceId: config?.appearance.teluguVoiceId,
         hindiVoiceId: config?.appearance.hindiVoiceId,
         voiceSpeed: config?.appearance.voiceSpeed ?? 1.12
@@ -468,15 +531,23 @@ export const WidgetOverlay: React.FC = () => {
     activeChar.voiceId,
     activeChar.dspPreset,
     activeChar.rateOverride,
+    config?.appearance.englishVoiceId,
     config?.appearance.teluguVoiceId,
     config?.appearance.hindiVoiceId,
     config?.appearance.voiceSpeed
   ])
 
-  // Siri-style mid-speech interruption (echo-canceled barge-in)
+  // Siri-style mid-speech & mid-response interruption (continuous echo-canceled barge-in)
+  const bargeEnabled = config?.appearance.bargeInEnabled ?? true
+  const canBargeIn =
+    bargeEnabled &&
+    !showTextInput &&
+    !recording &&
+    !transcribing &&
+    (speaking || widgetState.streaming || Boolean(streamingMsgId))
+
   useEffect(() => {
-    const bargeEnabled = config?.appearance.bargeInEnabled ?? true
-    if (!speaking || !bargeEnabled || showTextInput || recording) {
+    if (!canBargeIn) {
       bargeInMonitorRef.current?.stop()
       return
     }
@@ -485,14 +556,12 @@ export const WidgetOverlay: React.FC = () => {
     }
     void bargeInMonitorRef.current
       .start({
-        thresholdRms: 0.048,
-        sustainMs: 240,
+        isAssistantSpeaking: () => speakingRef.current,
+        getSpeakerLevel: () => speakingLevelRef.current,
+        sustainMs: 170,
+        thinkingSustainMs: 130,
         onBargeIn: (stream) => {
-          speakerRef.current?.stop()
-          void window.jarvisAPI.chat.stopStream()
-          setInterruptedNotice(true)
-          setTimeout(() => setInterruptedNotice(false), 2200)
-          void startVoiceListeningRef.current(stream)
+          interruptAssistantAndListenRef.current(stream)
         }
       })
       .catch(() => {
@@ -501,7 +570,7 @@ export const WidgetOverlay: React.FC = () => {
     return () => {
       bargeInMonitorRef.current?.stop()
     }
-  }, [speaking, config?.appearance.bargeInEnabled, showTextInput, recording])
+  }, [canBargeIn])
 
   // Initialize SpeechSpeaker & IPC listeners once
   useEffect(() => {
@@ -551,6 +620,7 @@ export const WidgetOverlay: React.FC = () => {
         resolved.rateOverride,
         {
           characterId: resolved.id,
+          englishVoiceId: cfg.appearance.englishVoiceId,
           teluguVoiceId: cfg.appearance.teluguVoiceId,
           hindiVoiceId: cfg.appearance.hindiVoiceId,
           voiceSpeed: cfg.appearance.voiceSpeed ?? 1.12
@@ -572,6 +642,7 @@ export const WidgetOverlay: React.FC = () => {
         resolved.rateOverride,
         {
           characterId: resolved.id,
+          englishVoiceId: cfg.appearance.englishVoiceId,
           teluguVoiceId: cfg.appearance.teluguVoiceId,
           hindiVoiceId: cfg.appearance.hindiVoiceId,
           voiceSpeed: cfg.appearance.voiceSpeed ?? 1.12
@@ -590,14 +661,19 @@ export const WidgetOverlay: React.FC = () => {
       if (!widgetSessionIdRef.current) {
         return
       }
+      const wasInterrupted =
+        Boolean(evt.aborted) ||
+        interruptedMsgIdsRef.current.has(evt.messageId) ||
+        recordingRef.current
       if (evt.done) {
         setStreamingMsgId(null)
         if (evt.error) {
           setStatusError(evt.error)
-        } else if (evt.fullContent) {
+        } else if (evt.fullContent && !wasInterrupted) {
           speakerRef.current?.enqueueDelta(evt.fullContent, true)
         }
       } else {
+        if (wasInterrupted) return
         setStreamingMsgId(evt.messageId)
         setStatusError(null)
         setReplyVisible(true)
@@ -619,9 +695,13 @@ export const WidgetOverlay: React.FC = () => {
           cfg.appearance.customCharacters,
           cfg.appearance.characterVoiceOverrides
         )
-        const enScale = Number(Math.max(0.68, Math.min(1.25, 0.94 / speed)).toFixed(2))
-        const indicScale = Number(Math.max(0.62, Math.min(1.25, 0.86 / speed)).toFixed(2))
-        window.jarvisAPI.tts.warmup(resolved.voiceId, { lengthScale: enScale })
+        const enVoice =
+          cfg.appearance.englishVoiceId && cfg.appearance.englishVoiceId !== 'auto'
+            ? cfg.appearance.englishVoiceId
+            : resolved.voiceId
+        const enScale = Number(Math.max(0.68, Math.min(1.25, 0.98 / speed)).toFixed(2))
+        const indicScale = Number(Math.max(0.62, Math.min(1.25, 0.94 / speed)).toFixed(2))
+        window.jarvisAPI.tts.warmup(enVoice, { lengthScale: enScale })
         if (cfg.appearance.languageMode === 'te') {
           window.jarvisAPI.tts.warmup(cfg.appearance.teluguVoiceId || 'venkatesh', {
             lengthScale: indicScale
@@ -821,6 +901,10 @@ export const WidgetOverlay: React.FC = () => {
     if (showTextInput) {
       closeTextInput()
       void startVoiceListening()
+      return
+    }
+    if (speakingRef.current || streamingActiveRef.current || Boolean(streamingMsgIdRef.current)) {
+      interruptAssistantAndListen()
       return
     }
     if (focusSafe) {
@@ -1344,11 +1428,12 @@ export const WidgetOverlay: React.FC = () => {
               </span>
               <button
                 type="button"
-                onClick={() => void window.jarvisAPI.chat.stopStream()}
-                title="Stop"
-                className="rounded-full bg-rose-500/20 p-1 text-rose-300 hover:bg-rose-500/30"
+                onClick={() => interruptAssistantAndListen()}
+                title="Interrupt & speak now"
+                className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-medium text-amber-200 hover:bg-amber-500/30"
               >
-                <Square className="h-2.5 w-2.5 fill-current" />
+                <Mic className="h-2.5 w-2.5" />
+                <span>Interrupt</span>
               </button>
             </div>
           )}
@@ -1359,11 +1444,21 @@ export const WidgetOverlay: React.FC = () => {
               style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
               className="w-full rounded-2xl border border-amber-400/25 px-3 py-2 backdrop-blur-xl shadow-hud"
             >
-              <div className="mb-1 flex items-center justify-between text-[9px] font-mono uppercase tracking-wider text-amber-300">
-                <span>Spoken Out · Live Caption</span>
-                <span>
-                  {spokenAnnotation.activeWordIndex + 1}/{spokenAnnotation.words.length}
-                </span>
+              <div className="mb-1 flex items-center justify-between gap-2 text-[9px] font-mono uppercase tracking-wider text-amber-300">
+                <span>Spoken Out · {bargeEnabled ? 'Talk or click to interrupt' : 'Live Caption'}</span>
+                <div className="flex items-center gap-1.5">
+                  <span>
+                    {spokenAnnotation.activeWordIndex + 1}/{spokenAnnotation.words.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => interruptAssistantAndListen()}
+                    className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 font-sans text-[9px] font-medium normal-case tracking-normal text-amber-200 hover:bg-amber-500/30"
+                  >
+                    <Mic className="h-2.5 w-2.5" />
+                    <span>Interrupt</span>
+                  </button>
+                </div>
               </div>
               <p className="flex flex-wrap gap-x-1 gap-y-0.5 text-[12px] leading-snug">
                 {spokenAnnotation.words.map((word, idx) => {
@@ -1522,15 +1617,30 @@ export const WidgetOverlay: React.FC = () => {
 
                 <div className="mt-2 flex items-center justify-between border-t border-sky-400/10 pt-2 text-[11px] text-slate-400">
                   <div className="flex items-center gap-1.5">
-                    {speaking ? (
-                      <button
-                        type="button"
-                        onClick={() => speakerRef.current?.stop()}
-                        className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-amber-200 hover:bg-amber-500/30"
-                      >
-                        <Square className="h-2.5 w-2.5 fill-current" />
-                        <span>Stop Voice</span>
-                      </button>
+                    {speaking || widgetState.streaming ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => interruptAssistantAndListen()}
+                          className="inline-flex items-center gap-1 rounded-full bg-sky-400/20 px-2 py-0.5 text-sky-200 hover:bg-sky-400/30"
+                        >
+                          <Mic className="h-2.5 w-2.5" />
+                          <span>Interrupt &amp; Speak</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (streamingMsgIdRef.current) markMsgInterrupted(streamingMsgIdRef.current)
+                            setStreamingMsgId(null)
+                            speakerRef.current?.stop()
+                            void window.jarvisAPI.chat.stopStream()
+                          }}
+                          className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-amber-200 hover:bg-amber-500/30"
+                        >
+                          <Square className="h-2.5 w-2.5 fill-current" />
+                          <span>Stop</span>
+                        </button>
+                      </>
                     ) : (
                       replyContent &&
                       speakReplies && (

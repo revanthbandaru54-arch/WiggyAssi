@@ -60,6 +60,7 @@ export function createDefaultConfig(): AppConfig {
       voiceSpeed: 1.12,
       focusSafeOverlay: true,
       languageMode: 'auto',
+      englishVoiceId: 'auto',
       teluguVoiceId: 'venkatesh',
       hindiVoiceId: 'pratham',
       continuousConversation: true,
@@ -295,6 +296,9 @@ export class ConfigStore {
       ) {
         next.appearance.languageMode = patch.appearance.languageMode
       }
+      if (typeof patch.appearance.englishVoiceId === 'string' && patch.appearance.englishVoiceId.trim()) {
+        next.appearance.englishVoiceId = patch.appearance.englishVoiceId.trim()
+      }
       if (typeof patch.appearance.teluguVoiceId === 'string' && patch.appearance.teluguVoiceId.trim()) {
         next.appearance.teluguVoiceId = patch.appearance.teluguVoiceId.trim()
       }
@@ -499,6 +503,10 @@ export class ConfigStore {
             appearanceRaw.languageMode === 'hi'
               ? appearanceRaw.languageMode
               : defaults.appearance.languageMode,
+          englishVoiceId:
+            typeof appearanceRaw.englishVoiceId === 'string' && appearanceRaw.englishVoiceId.trim()
+              ? appearanceRaw.englishVoiceId.trim()
+              : defaults.appearance.englishVoiceId,
           teluguVoiceId:
             typeof appearanceRaw.teluguVoiceId === 'string' && appearanceRaw.teluguVoiceId.trim()
               ? appearanceRaw.teluguVoiceId.trim()

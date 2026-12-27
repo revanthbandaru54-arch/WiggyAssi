@@ -18,6 +18,14 @@ export interface VoiceRecorderOptions {
   noSpeechTimeoutMs?: number
 }
 
+export function computeAdaptiveBargeInThreshold(
+  isSpeaking: boolean,
+  echoFloor: number
+): number {
+  if (!isSpeaking) return 0.022
+  return Math.max(0.026, Math.min(0.05, echoFloor * 1.45))
+}
+
 export class BargeInMonitor {
   private stream: MediaStream | null = null
   private ctx: AudioContext | null = null
@@ -26,8 +34,11 @@ export class BargeInMonitor {
   private detached = false
 
   public async start(opts: {
+    getSpeakerLevel?: () => number
+    isAssistantSpeaking?: () => boolean
     thresholdRms?: number
     sustainMs?: number
+    thinkingSustainMs?: number
     onBargeIn: (stream: MediaStream) => void
   }): Promise<void> {
     this.stop()
@@ -52,16 +63,24 @@ export class BargeInMonitor {
     const ctx = new AudioContext()
     this.ctx = ctx
     const source = ctx.createMediaStreamSource(stream)
+    // Focus detection on human speech frequencies (300–3400 Hz) to reject fan/desk rumble
+    const bandpass = ctx.createBiquadFilter()
+    bandpass.type = 'bandpass'
+    bandpass.frequency.value = 1200
+    bandpass.Q.value = 0.7
+
     const analyser = ctx.createAnalyser()
     analyser.fftSize = 512
-    source.connect(analyser)
+    source.connect(bandpass)
+    bandpass.connect(analyser)
 
     const buf = new Float32Array(analyser.fftSize)
-    const threshold = opts.thresholdRms ?? 0.048
-    const sustainMs = opts.sustainMs ?? 240
+    const speakingSustainMs = opts.sustainMs ?? 170
+    const thinkingSustainMs = opts.thinkingSustainMs ?? 130
     const startedAt = performance.now()
     let lastFrameAt = startedAt
     let loudMs = 0
+    let echoFloor = 0.015
 
     const tick = (): void => {
       if (!this.active || this.detached) return
@@ -69,8 +88,9 @@ export class BargeInMonitor {
       const dt = now - lastFrameAt
       lastFrameAt = now
 
-      // Ignore the very first 250ms so speaker startup pop never false-triggers
-      if (now - startedAt < 250) {
+      const assistantSpeaking = opts.isAssistantSpeaking ? opts.isAssistantSpeaking() : true
+      const graceMs = assistantSpeaking ? 260 : 160
+      if (now - startedAt < graceMs) {
         this.rafId = requestAnimationFrame(tick)
         return
       }
@@ -81,9 +101,22 @@ export class BargeInMonitor {
         sumSq += buf[i] * buf[i]
       }
       const rms = Math.sqrt(sumSq / buf.length)
+      const speakerLvl = opts.getSpeakerLevel ? opts.getSpeakerLevel() : 0
+      const threshold =
+        opts.thresholdRms ??
+        computeAdaptiveBargeInThreshold(
+          assistantSpeaking,
+          Math.max(echoFloor, speakerLvl * 0.028)
+        )
+
+      if (assistantSpeaking && rms < threshold * 1.15) {
+        echoFloor = Math.max(0.012, Math.min(0.042, echoFloor * 0.94 + rms * 0.06))
+      }
+
+      const neededSustain = assistantSpeaking ? speakingSustainMs : thinkingSustainMs
       if (rms >= threshold) {
         loudMs += dt
-        if (loudMs >= sustainMs && this.stream) {
+        if (loudMs >= neededSustain && this.stream) {
           const handoff = this.stream
           this.detached = true
           this.stream = null
@@ -92,7 +125,7 @@ export class BargeInMonitor {
           return
         }
       } else {
-        loudMs = Math.max(0, loudMs - dt * 1.4)
+        loudMs = Math.max(0, loudMs - dt * 1.1)
       }
 
       this.rafId = requestAnimationFrame(tick)

@@ -91,6 +91,7 @@ export interface AppearanceConfig {
   voiceSpeed: number
   focusSafeOverlay: boolean
   languageMode: LanguageMode
+  englishVoiceId: string
   teluguVoiceId: string
   hindiVoiceId: string
   continuousConversation: boolean
@@ -218,6 +219,7 @@ export interface StreamEvent {
   latencyMs?: number
   error?: string
   done?: boolean
+  aborted?: boolean
 }
 
 export interface VoiceTranscribeRequest {

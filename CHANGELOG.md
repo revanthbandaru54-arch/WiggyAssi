@@ -5,6 +5,11 @@ Use `npm.cmd run version:record -- --type auto --title "..." --items "feat: ...;
 
 ---
 
+## [x] v2.2.0 — 2026-12-27 · Redesigned Command Center, Instant Voice/Click Interruption & High-Quality English/Telugu Voices
+- **feat:** Redesigned Command Center into a 3-zone workspace with searchable session rail, 4-tile live telemetry strip, 6-card command deck, multi-line composer, per-message Read Aloud, and collapsible live Mission Controls inspector
+- **feat:** Bundled Public Domain HIGH-quality English Piper voices (en_GB-cori-high, en_US-ljspeech-high), added Preferred English Voice selector with English/Telugu/Hindi Test audition buttons, removed hardcoded Piper noise overrides to restore native VITS prosody, and upgraded Web Audio studio mastering (75 Hz high-pass, softer compressor, smoother Indic pacing)
+- **fix:** Fixed mid-response and mid-speech interruption (Barge-In) with continuous speech-band adaptive monitoring across thinking/streaming/speaking, aborted-stream suppression so stopped replies never re-speak, and one-click Interrupt & Speak controls
+
 ## [x] v2.1.1 — 2026-12-27 · Fix Hindi Language Stickiness & Auto-Migrate Smart Hybrid STT
 - **fix:** Auto-migrate stale preferLocalStt=true from v2.0.0 configs to Smart Hybrid STT (configVersion 2) so Gemini accurately distinguishes Telugu, Hindi, and English
 - **fix:** Hardened detectSpeechLanguage against stray Devanagari/Tamil Whisper artifacts and added local Whisper Telugu retry on Tamil hallucination

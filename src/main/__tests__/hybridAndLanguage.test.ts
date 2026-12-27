@@ -32,6 +32,16 @@ describe('resolveVoiceForLanguage', () => {
         teluguVoiceId: 'padmavathi'
       })
     ).toBe('padmavathi')
+    expect(
+      resolveVoiceForLanguage({ id: 'spidey', voiceId: 'bryce' }, 'en', {
+        englishVoiceId: 'auto'
+      })
+    ).toBe('bryce')
+    expect(
+      resolveVoiceForLanguage({ id: 'spidey', voiceId: 'bryce' }, 'en', {
+        englishVoiceId: 'cori'
+      })
+    ).toBe('cori')
   })
 })
 

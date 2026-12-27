@@ -232,12 +232,8 @@ export class TtsService {
         '--json-input',
         '--length_scale',
         lsStr,
-        '--noise_scale',
-        '0.55',
-        '--noise_w',
-        '0.65',
         '--sentence_silence',
-        '0.06'
+        '0.08'
       ],
       {
         cwd: piperDir,

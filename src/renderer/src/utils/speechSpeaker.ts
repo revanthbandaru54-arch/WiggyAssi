@@ -114,6 +114,8 @@ export function sanitizeTextForSpeech(markdown: string): string {
   text = text.replace(/`([^`]+)`/g, '$1')
   // Convert markdown links [label](url) -> label
   text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+  // Strip raw URLs so TTS does not spell out protocol/slashes
+  text = text.replace(/https?:\/\/\S+/gi, ' ')
   // Pronounce J.A.R.V.I.S. smoothly instead of spelling letters
   text = text.replace(/\bJ\.A\.R\.V\.I\.S\.?/gi, 'Jarvis')
   // Convert em/en dashes into natural brief pauses
@@ -167,12 +169,12 @@ const INDIC_STUDIO_DSP: DspSettings = {
   id: 'studio',
   label: 'Indic Studio Clarity DSP',
   playbackRate: 1.0,
-  lengthScale: 0.86,
-  bassGainDb: 0.4,
-  midFreqHz: 2600,
-  midGainDb: 1.6,
+  lengthScale: 0.94,
+  bassGainDb: 0.6,
+  midFreqHz: 2700,
+  midGainDb: 1.2,
   midQ: 0.85,
-  trebleGainDb: 1.1,
+  trebleGainDb: 0.9,
   metallicMaskMix: 0
 }
 
@@ -187,6 +189,7 @@ export class SpeechSpeaker {
   private rateOverride?: number
   private voiceSpeed = 1.12
   private characterId = 'spidey'
+  private englishVoiceId = 'auto'
   private teluguVoiceId = 'venkatesh'
   private hindiVoiceId = 'pratham'
 
@@ -213,6 +216,7 @@ export class SpeechSpeaker {
     rateOverride?: number,
     languagePrefs?: {
       characterId?: string
+      englishVoiceId?: string
       teluguVoiceId?: string
       hindiVoiceId?: string
       voiceSpeed?: number
@@ -222,6 +226,7 @@ export class SpeechSpeaker {
     this.dspPreset = dspPreset
     this.rateOverride = rateOverride
     if (languagePrefs?.characterId) this.characterId = languagePrefs.characterId
+    if (languagePrefs?.englishVoiceId) this.englishVoiceId = languagePrefs.englishVoiceId
     if (languagePrefs?.teluguVoiceId) this.teluguVoiceId = languagePrefs.teluguVoiceId
     if (languagePrefs?.hindiVoiceId) this.hindiVoiceId = languagePrefs.hindiVoiceId
     if (typeof languagePrefs?.voiceSpeed === 'number' && Number.isFinite(languagePrefs.voiceSpeed)) {
@@ -339,7 +344,7 @@ export class SpeechSpeaker {
         : DSP_PRESETS[override?.dspPreset ?? this.dspPreset] ?? DSP_PRESETS.clean
     const baseRate = override?.rateOverride ?? this.rateOverride
     const baseLengthScale = isIndic
-      ? 0.86
+      ? 0.94
       : baseRate
         ? 1 / Math.max(0.75, Math.min(1.3, baseRate))
         : dsp.lengthScale
@@ -368,7 +373,11 @@ export class SpeechSpeaker {
       resolveVoiceForLanguage(
         { id: this.characterId, voiceId: this.voiceId },
         detectedLang,
-        { teluguVoiceId: this.teluguVoiceId, hindiVoiceId: this.hindiVoiceId }
+        {
+          englishVoiceId: this.englishVoiceId,
+          teluguVoiceId: this.teluguVoiceId,
+          hindiVoiceId: this.hindiVoiceId
+        }
       )
     const item: QueuedSpeechItem = {
       text,
@@ -468,6 +477,11 @@ export class SpeechSpeaker {
       source.playbackRate.value = dsp.playbackRate
       this.activeSource = source
 
+      const highPass = ctx.createBiquadFilter()
+      highPass.type = 'highpass'
+      highPass.frequency.value = 75
+      highPass.Q.value = 0.7
+
       const lowShelf = ctx.createBiquadFilter()
       lowShelf.type = 'lowshelf'
       lowShelf.frequency.value = 130
@@ -481,20 +495,21 @@ export class SpeechSpeaker {
 
       const highShelf = ctx.createBiquadFilter()
       highShelf.type = 'highshelf'
-      highShelf.frequency.value = 4200
+      highShelf.frequency.value = 5200
       highShelf.gain.value = dsp.trebleGainDb
 
       const compressor = ctx.createDynamicsCompressor()
-      compressor.threshold.value = -4
-      compressor.knee.value = 12
-      compressor.ratio.value = 4
-      compressor.attack.value = 0.004
-      compressor.release.value = 0.12
+      compressor.threshold.value = -10
+      compressor.knee.value = 18
+      compressor.ratio.value = 2.5
+      compressor.attack.value = 0.008
+      compressor.release.value = 0.16
 
       const analyser = ctx.createAnalyser()
       analyser.fftSize = 256
 
-      source.connect(lowShelf)
+      source.connect(highPass)
+      highPass.connect(lowShelf)
       lowShelf.connect(midPeak)
       midPeak.connect(highShelf)
 

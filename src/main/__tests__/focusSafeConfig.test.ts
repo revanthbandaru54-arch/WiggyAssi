@@ -43,6 +43,15 @@ describe('focusSafeOverlay configuration', () => {
     expect(defaults.appearance.focusSafeOverlay).toBe(true)
     expect(defaults.appearance.voiceSpeed).toBe(1.12)
     expect(defaults.appearance.preferLocalStt).toBe(false)
+    expect(defaults.appearance.englishVoiceId).toBe('auto')
+  })
+
+  it('persists englishVoiceId cleanly via update()', () => {
+    makeTempDir()
+    const store = new ConfigStore()
+    expect(store.update({ appearance: { englishVoiceId: 'cori' } }).appearance.englishVoiceId).toBe(
+      'cori'
+    )
   })
 
   it('clamps voiceSpeed between 0.8 and 1.5', () => {

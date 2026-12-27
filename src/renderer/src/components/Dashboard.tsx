@@ -429,10 +429,13 @@ export const Dashboard: React.FC = () => {
               session={activeSession}
               sessionsState={sessionsState}
               telemetry={telemetry}
+              localStatus={localStatus}
               streaming={widgetState.streaming}
               onSelectSession={(id) => void handleOpenSession(id)}
+              onConfigUpdated={setConfig}
               onOpenSettings={() => setTab('settings')}
               onOpenModels={() => setTab('models')}
+              onOpenAppearance={() => setTab('appearance')}
             />
           )}
           {tab === 'models' && <LocalModelsView config={config} onSaved={setConfig} />}
