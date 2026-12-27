@@ -5,6 +5,11 @@ Use `npm.cmd run version:record -- --type auto --title "..." --items "feat: ...;
 
 ---
 
+## [x] v2.1.0 — 2026-12-27 · Warm Piper TTS Pool, Voice Speed Controls & Telugu/Hindi Accuracy Fix
+- **feat:** Replaced cold Piper spawning with warm --json-input worker pool (~7x faster TTS) and background pre-warming
+- **feat:** Added Voice Talking Speed slider (0.8x-1.5x), brisk Indic pace calibration, crisp Indic Studio Clarity DSP, and faster first-sentence streaming
+- **fix:** Fixed Telugu speech replying in Hindi by prioritizing high-accuracy multimodal Telugu/Hindi STT in Hybrid mode, passing detectedLanguage to LLM system prompts, and adding greedy fast flags (-bo 1 -bs 1) to local Whisper
+
 ## [x] v2.0.0 — 2026-12-27 · Native Telugu & Hindi, On-Device Hybrid AI, Barge-In & Studio Dashboard
 - **feat:** Added native **Telugu (`te_IN`)** Piper neural voices (`venkatesh`, `padmavathi`) and **Hindi (`hi_IN`)** Piper neural voices (`rohan`, `pratham`, `priyamvada`) with automatic Unicode script detection and per-sentence voice switching.
 - **feat:** Added **on-device multilingual STT** via `whisper.cpp` (`ggml-large-v3-turbo-q5_0.bin`) with native Telugu, Devanagari Hindi, and English transcription plus abortable partial snapshots.

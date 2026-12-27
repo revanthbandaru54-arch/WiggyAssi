@@ -25,7 +25,8 @@ const ABBREV_RE =
 
 export function extractSpeakableChunk(
   remaining: string,
-  isDone: boolean
+  isDone: boolean,
+  isFirstChunk = false
 ): { chunk: string; consumedLength: number } | null {
   if (!remaining) return null
 
@@ -34,6 +35,7 @@ export function extractSpeakableChunk(
     return chunk ? { chunk, consumedLength: remaining.length } : null
   }
 
+  const minSentenceChars = isFirstChunk ? 12 : 22
   for (let i = 0; i < remaining.length - 1; i++) {
     const ch = remaining[i]
     if (ch !== '.' && ch !== '!' && ch !== '?' && ch !== '।') continue
@@ -44,19 +46,22 @@ export function extractSpeakableChunk(
       continue
     }
 
-    if (prefix.trim().length >= 24) {
+    if (prefix.trim().length >= minSentenceChars) {
       const chunk = prefix.trim()
       return chunk ? { chunk, consumedLength: prefix.length } : null
     }
   }
 
   // Fallback split on long comma/space phrases so speech begins promptly without long wait
-  if (remaining.length >= 180) {
-    const windowSlice = remaining.slice(0, 180)
+  const fallbackWindow = isFirstChunk ? 90 : 140
+  const minComma = isFirstChunk ? 45 : 60
+  const minWord = isFirstChunk ? 32 : 45
+  if (remaining.length >= fallbackWindow) {
+    const windowSlice = remaining.slice(0, fallbackWindow)
     const commaIdx = windowSlice.lastIndexOf(', ')
     const cutIdx =
-      commaIdx >= 70 ? commaIdx + 1 : windowSlice.lastIndexOf(' ')
-    if (cutIdx >= 50) {
+      commaIdx >= minComma ? commaIdx + 1 : windowSlice.lastIndexOf(' ')
+    if (cutIdx >= minWord) {
       const prefix = remaining.slice(0, cutIdx)
       const chunk = prefix.trim()
       if (chunk) {
@@ -158,14 +163,29 @@ interface QueuedSpeechItem {
   synthPromise?: Promise<TtsSynthesizeResult>
 }
 
+const INDIC_STUDIO_DSP: DspSettings = {
+  id: 'studio',
+  label: 'Indic Studio Clarity DSP',
+  playbackRate: 1.0,
+  lengthScale: 0.86,
+  bassGainDb: 0.4,
+  midFreqHz: 2600,
+  midGainDb: 1.6,
+  midQ: 0.85,
+  trebleGainDb: 1.1,
+  metallicMaskMix: 0
+}
+
 export class SpeechSpeaker {
   private spokenUpToIndex = 0
+  private enqueuedCountInTurn = 0
   private speaking = false
   private muted = false
 
   private voiceId = 'bryce'
   private dspPreset: DspPresetId = 'youthful'
   private rateOverride?: number
+  private voiceSpeed = 1.12
   private characterId = 'spidey'
   private teluguVoiceId = 'venkatesh'
   private hindiVoiceId = 'pratham'
@@ -191,7 +211,12 @@ export class SpeechSpeaker {
     voiceId: string,
     dspPreset: DspPresetId,
     rateOverride?: number,
-    languagePrefs?: { characterId?: string; teluguVoiceId?: string; hindiVoiceId?: string }
+    languagePrefs?: {
+      characterId?: string
+      teluguVoiceId?: string
+      hindiVoiceId?: string
+      voiceSpeed?: number
+    }
   ): void {
     this.voiceId = voiceId
     this.dspPreset = dspPreset
@@ -199,6 +224,9 @@ export class SpeechSpeaker {
     if (languagePrefs?.characterId) this.characterId = languagePrefs.characterId
     if (languagePrefs?.teluguVoiceId) this.teluguVoiceId = languagePrefs.teluguVoiceId
     if (languagePrefs?.hindiVoiceId) this.hindiVoiceId = languagePrefs.hindiVoiceId
+    if (typeof languagePrefs?.voiceSpeed === 'number' && Number.isFinite(languagePrefs.voiceSpeed)) {
+      this.voiceSpeed = Math.max(0.8, Math.min(1.5, languagePrefs.voiceSpeed))
+    }
   }
 
   public setMuted(muted: boolean): void {
@@ -214,6 +242,7 @@ export class SpeechSpeaker {
 
   public reset(): void {
     this.spokenUpToIndex = 0
+    this.enqueuedCountInTurn = 0
   }
 
   public enqueueDelta(fullMarkdownSoFar: string, isDone: boolean): void {
@@ -230,18 +259,24 @@ export class SpeechSpeaker {
     if (!isDone) {
       while (this.spokenUpToIndex < clean.length) {
         const remaining = clean.slice(this.spokenUpToIndex)
-        const extracted = extractSpeakableChunk(remaining, false)
+        const extracted = extractSpeakableChunk(
+          remaining,
+          false,
+          this.enqueuedCountInTurn === 0
+        )
         if (!extracted) break
         this.spokenUpToIndex += extracted.consumedLength
+        this.enqueuedCountInTurn++
         this.enqueueSentence(extracted.chunk)
       }
       return
     }
 
     const remaining = clean.slice(this.spokenUpToIndex)
-    const extracted = extractSpeakableChunk(remaining, true)
+    const extracted = extractSpeakableChunk(remaining, true, this.enqueuedCountInTurn === 0)
     this.spokenUpToIndex = clean.length
     if (extracted) {
+      this.enqueuedCountInTurn++
       this.enqueueSentence(extracted.chunk)
     }
   }
@@ -261,6 +296,7 @@ export class SpeechSpeaker {
   public stop(): void {
     this.generation++
     this.spokenUpToIndex = 0
+    this.enqueuedCountInTurn = 0
     this.queue = []
     this.draining = false
 
@@ -289,14 +325,26 @@ export class SpeechSpeaker {
     this.setSpeaking(false)
   }
 
-  private getEffectiveVoiceConfig(override?: {
-    dspPreset?: DspPresetId
-    rateOverride?: number
-  }): { dsp: DspSettings; lengthScale: number } {
-    const dsp = DSP_PRESETS[override?.dspPreset ?? this.dspPreset] ?? DSP_PRESETS.clean
-    const rate = override?.rateOverride ?? this.rateOverride
-    const rawLengthScale = rate ? 1 / Math.max(0.75, Math.min(1.3, rate)) : dsp.lengthScale
-    const lengthScale = Math.max(0.78, Math.min(1.28, rawLengthScale))
+  private getEffectiveVoiceConfig(
+    lang: 'en' | 'te' | 'hi',
+    override?: {
+      dspPreset?: DspPresetId
+      rateOverride?: number
+    }
+  ): { dsp: DspSettings; lengthScale: number } {
+    const isIndic = lang === 'te' || lang === 'hi'
+    const dsp =
+      isIndic && !override?.dspPreset
+        ? INDIC_STUDIO_DSP
+        : DSP_PRESETS[override?.dspPreset ?? this.dspPreset] ?? DSP_PRESETS.clean
+    const baseRate = override?.rateOverride ?? this.rateOverride
+    const baseLengthScale = isIndic
+      ? 0.86
+      : baseRate
+        ? 1 / Math.max(0.75, Math.min(1.3, baseRate))
+        : dsp.lengthScale
+    const scaled = baseLengthScale / Math.max(0.8, Math.min(1.5, this.voiceSpeed))
+    const lengthScale = Math.max(isIndic ? 0.62 : 0.68, Math.min(1.25, Number(scaled.toFixed(2))))
     return { dsp, lengthScale }
   }
 
@@ -313,8 +361,8 @@ export class SpeechSpeaker {
     text: string,
     override?: { voiceId?: string; dspPreset?: DspPresetId; rateOverride?: number }
   ): void {
-    const { dsp, lengthScale } = this.getEffectiveVoiceConfig(override)
     const detectedLang = detectSpeechLanguage(text)
+    const { dsp, lengthScale } = this.getEffectiveVoiceConfig(detectedLang, override)
     const resolvedVoice =
       override?.voiceId ??
       resolveVoiceForLanguage(

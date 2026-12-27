@@ -79,6 +79,7 @@ if (!singleInstance) {
   let windowManager: WindowManager | null = null
   let trayManager: TrayManager | null = null
   let localLlmManager: LocalLlmManager | null = null
+  let ttsServiceRef: TtsService | null = null
 
   app.on('second-instance', () => {
     windowManager?.openDashboard('command')
@@ -92,6 +93,7 @@ if (!singleInstance) {
     const providerManager = new ProviderManager(configStore)
     providerManager.setLocalLlmManager(localLlmManager)
     const ttsService = new TtsService()
+    ttsServiceRef = ttsService
     const telemetryService = new TelemetryService(
       configStore,
       providerManager,
@@ -163,6 +165,11 @@ if (!singleInstance) {
         }
         const cfg = configStore.getConfig()
         const activeModel = getEffectiveModel(cfg)
+        const langMode = cfg.appearance.languageMode ?? 'auto'
+        const effectiveLang =
+          langMode !== 'auto'
+            ? langMode
+            : options?.detectedLanguage ?? detectSpeechLanguage(cleanPrompt)
 
         const userMsg: ChatMessage = {
           id: randomUUID(),
@@ -173,7 +180,8 @@ if (!singleInstance) {
           model: activeModel,
           source,
           inputMode: options?.inputMode ?? 'typed',
-          sttEngine: options?.sttEngine
+          sttEngine: options?.sttEngine,
+          detectedLanguage: effectiveLang
         }
 
         const assistantMsg: ChatMessage = {
@@ -211,15 +219,14 @@ if (!singleInstance) {
         if (systemParts.length > 0) {
           historyMessages.push({ role: 'system', content: systemParts.join('\n\n') })
         }
-        const langMode = cfg.appearance.languageMode ?? 'auto'
         const langInstruction =
-          langMode === 'te'
-            ? 'Respond strictly in natural, fluent Telugu using native Telugu script (తెలుగు). Do not transliterate Telugu into English letters.'
-            : langMode === 'hi'
-              ? 'Respond strictly in natural, fluent Hindi using native Devanagari script (हिन्दी). Do not transliterate Hindi into English letters.'
-              : langMode === 'en'
-                ? 'Respond in clear, natural English.'
-                : 'Detect the user language (Telugu, Hindi, or English) and respond naturally in that exact same language using its native script (తెలుగు for Telugu, हिन्दी Devanagari for Hindi, English for English) so on-device voice synthesis speaks it authentically.'
+          effectiveLang === 'te'
+            ? 'CRITICAL LANGUAGE RULE: The user is speaking TELUGU. You MUST respond strictly in natural, conversational Telugu using native Telugu script (తెలుగు). NEVER respond in Hindi or Devanagari. Keep voice replies crisp and concise.'
+            : effectiveLang === 'hi'
+              ? 'CRITICAL LANGUAGE RULE: The user is speaking HINDI. You MUST respond strictly in natural, conversational Hindi using native Devanagari script (हिन्दी). Keep voice replies crisp and concise.'
+              : effectiveLang === 'en' && langMode === 'en'
+                ? 'Respond in clear, concise, natural English.'
+                : 'Match the user exact spoken language (Telugu -> తెలుగు script, Hindi -> हिन्दी Devanagari, English -> English). Never confuse Telugu with Hindi. Keep voice replies crisp and concise.'
         historyMessages.push({ role: 'system', content: langInstruction })
         // Build multi-turn context excluding the empty assistant placeholder
         const prior = session.messages.slice(0, -1).filter((m) => !m.error && m.content.trim())
@@ -425,6 +432,9 @@ if (!singleInstance) {
     ipcMain.handle('tts:download-voice', (_evt, catalogId: string) =>
       ttsService.downloadCatalogVoice(catalogId)
     )
+    ipcMain.on('tts:warmup', (_evt, voiceId: string, options?: TtsSynthesizeOptions) =>
+      ttsService.warmup(voiceId, options)
+    )
     ipcMain.on('tts:stop', () => ttsService.stop())
     ipcMain.handle('clipboard:read', () => clipboard.readText())
     ipcMain.handle('clipboard:write', (_evt, text: string) => {
@@ -453,6 +463,7 @@ if (!singleInstance) {
     windowManager?.setQuitting(true)
     windowManager?.unregisterEscapeShortcut()
     localLlmManager?.stopServerSync()
+    ttsServiceRef?.dispose()
     globalShortcut.unregisterAll()
     trayManager?.destroy()
   })

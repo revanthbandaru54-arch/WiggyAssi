@@ -27,6 +27,7 @@ import {
   LanguageMode,
   PublicConfig,
   SessionsState,
+  SpeechLanguage,
   StreamEvent,
   WidgetRuntimeState
 } from '@shared/types'
@@ -240,7 +241,11 @@ export const WidgetOverlay: React.FC = () => {
   const submitPrompt = useCallback(
     async (
       text: string,
-      meta?: { inputMode?: 'voice' | 'typed'; sttEngine?: string }
+      meta?: {
+        inputMode?: 'voice' | 'typed'
+        sttEngine?: string
+        detectedLanguage?: SpeechLanguage
+      }
     ) => {
       const clean = text.trim()
       if (!clean) return
@@ -264,12 +269,14 @@ export const WidgetOverlay: React.FC = () => {
             ? {
                 sessionId: currentSid,
                 inputMode: meta?.inputMode,
-                sttEngine: meta?.sttEngine
+                sttEngine: meta?.sttEngine,
+                detectedLanguage: meta?.detectedLanguage
               }
             : {
                 forceNewSession: true,
                 inputMode: meta?.inputMode,
-                sttEngine: meta?.sttEngine
+                sttEngine: meta?.sttEngine,
+                detectedLanguage: meta?.detectedLanguage
               }
         )
         widgetSessionIdRef.current = res.sessionId
@@ -314,7 +321,11 @@ export const WidgetOverlay: React.FC = () => {
         setLiveUserWords(null)
         if (heardText) {
           setHeardAnnotation({ text: heardText, engine })
-          await submitPrompt(heardText, { inputMode: 'voice', sttEngine: engine })
+          await submitPrompt(heardText, {
+            inputMode: 'voice',
+            sttEngine: engine,
+            detectedLanguage: res.detectedLanguage
+          })
         } else {
           setStatusError(res.error || 'Could not hear clearly. Click character to type or try again.')
         }
@@ -439,7 +450,7 @@ export const WidgetOverlay: React.FC = () => {
   const clearWidgetConversationRef = useRef(clearWidgetConversation)
   clearWidgetConversationRef.current = clearWidgetConversation
 
-  // Keep SpeechSpeaker synced with active character's Piper voice, DSP preset & Indic voices
+  // Keep SpeechSpeaker synced with active character's Piper voice, DSP preset, speed & Indic voices
   useEffect(() => {
     speakerRef.current?.configureVoice(
       activeChar.voiceId,
@@ -448,7 +459,8 @@ export const WidgetOverlay: React.FC = () => {
       {
         characterId: activeChar.id,
         teluguVoiceId: config?.appearance.teluguVoiceId,
-        hindiVoiceId: config?.appearance.hindiVoiceId
+        hindiVoiceId: config?.appearance.hindiVoiceId,
+        voiceSpeed: config?.appearance.voiceSpeed ?? 1.12
       }
     )
   }, [
@@ -457,7 +469,8 @@ export const WidgetOverlay: React.FC = () => {
     activeChar.dspPreset,
     activeChar.rateOverride,
     config?.appearance.teluguVoiceId,
-    config?.appearance.hindiVoiceId
+    config?.appearance.hindiVoiceId,
+    config?.appearance.voiceSpeed
   ])
 
   // Siri-style mid-speech interruption (echo-canceled barge-in)
@@ -539,7 +552,8 @@ export const WidgetOverlay: React.FC = () => {
         {
           characterId: resolved.id,
           teluguVoiceId: cfg.appearance.teluguVoiceId,
-          hindiVoiceId: cfg.appearance.hindiVoiceId
+          hindiVoiceId: cfg.appearance.hindiVoiceId,
+          voiceSpeed: cfg.appearance.voiceSpeed ?? 1.12
         }
       )
       speakerRef.current?.setMuted(!cfg.appearance.speakReplies)
@@ -559,7 +573,8 @@ export const WidgetOverlay: React.FC = () => {
         {
           characterId: resolved.id,
           teluguVoiceId: cfg.appearance.teluguVoiceId,
-          hindiVoiceId: cfg.appearance.hindiVoiceId
+          hindiVoiceId: cfg.appearance.hindiVoiceId,
+          voiceSpeed: cfg.appearance.voiceSpeed ?? 1.12
         }
       )
       speakerRef.current?.setMuted(!cfg.appearance.speakReplies)
@@ -596,6 +611,27 @@ export const WidgetOverlay: React.FC = () => {
       animPhaseRef.current = 'enter'
       clearWidgetConversationRef.current()
       setAnimClass('')
+      const cfg = configRef.current
+      if (cfg?.appearance.speakReplies) {
+        const speed = Math.max(0.8, Math.min(1.5, cfg.appearance.voiceSpeed ?? 1.12))
+        const resolved = resolveCharacter(
+          cfg.appearance.activeCharacter,
+          cfg.appearance.customCharacters,
+          cfg.appearance.characterVoiceOverrides
+        )
+        const enScale = Number(Math.max(0.68, Math.min(1.25, 0.94 / speed)).toFixed(2))
+        const indicScale = Number(Math.max(0.62, Math.min(1.25, 0.86 / speed)).toFixed(2))
+        window.jarvisAPI.tts.warmup(resolved.voiceId, { lengthScale: enScale })
+        if (cfg.appearance.languageMode === 'te') {
+          window.jarvisAPI.tts.warmup(cfg.appearance.teluguVoiceId || 'venkatesh', {
+            lengthScale: indicScale
+          })
+        } else if (cfg.appearance.languageMode === 'hi') {
+          window.jarvisAPI.tts.warmup(cfg.appearance.hindiVoiceId || 'pratham', {
+            lengthScale: indicScale
+          })
+        }
+      }
       requestAnimationFrame(() => {
         setAnimClass('spider-enter')
         if (configRef.current?.appearance.autoListenOnSummon ?? true) {
@@ -873,6 +909,17 @@ export const WidgetOverlay: React.FC = () => {
     setConfig(res.config)
   }
 
+  const handleCycleVoiceSpeed = async (): Promise<void> => {
+    const presets = [1.0, 1.12, 1.25, 1.4]
+    const cur = config?.appearance.voiceSpeed ?? 1.12
+    const nextIdx = presets.findIndex((p) => p > cur + 0.03)
+    const next = nextIdx >= 0 ? presets[nextIdx] : presets[0]
+    const res = await window.jarvisAPI.config.update({
+      appearance: { voiceSpeed: next }
+    })
+    setConfig(res.config)
+  }
+
   const langBadgeLabel =
     config?.appearance.languageMode === 'te'
       ? 'తె'
@@ -1073,6 +1120,15 @@ export const WidgetOverlay: React.FC = () => {
               }`}
             >
               <Radio className="h-3 w-3" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleCycleVoiceSpeed()}
+              title="Voice talking speed (click to cycle 1.0x / 1.12x / 1.25x / 1.4x)"
+              className="inline-flex items-center justify-center rounded-full px-1 py-0.5 font-mono text-[8.5px] font-semibold text-slate-300 transition hover:bg-sky-400/20 hover:text-sky-200"
+            >
+              {(config?.appearance.voiceSpeed ?? 1.12).toFixed(1)}×
             </button>
 
             <button

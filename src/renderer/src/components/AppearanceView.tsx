@@ -481,6 +481,40 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
             </button>
           </div>
 
+          <div className="border-t border-sky-400/10 pt-3">
+            <div className="mb-1.5 flex items-center justify-between text-[11px] text-slate-400">
+              <span>Voice Talking Speed (English, తెలుగు &amp; हिन्दी)</span>
+              <div className="flex items-center gap-1.5">
+                {[1.0, 1.15, 1.3].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => void updateAppearance({ voiceSpeed: preset })}
+                    className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] transition ${
+                      Math.abs((config.appearance.voiceSpeed ?? 1.12) - preset) < 0.04
+                        ? 'border-sky-400/50 bg-sky-400/15 text-sky-200'
+                        : 'border-sky-400/15 bg-[#080B12] text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {preset.toFixed(preset === 1.15 ? 2 : 1)}×
+                  </button>
+                ))}
+                <span className="ml-1 font-mono text-sky-300">
+                  {(config.appearance.voiceSpeed ?? 1.12).toFixed(2)}×
+                </span>
+              </div>
+            </div>
+            <input
+              type="range"
+              min={0.8}
+              max={1.5}
+              step={0.02}
+              value={config.appearance.voiceSpeed ?? 1.12}
+              onChange={(e) => void updateAppearance({ voiceSpeed: Number(e.target.value) })}
+              className="w-full accent-sky-400"
+            />
+          </div>
+
           <div className="grid grid-cols-1 gap-3 border-t border-sky-400/10 pt-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] text-slate-400">

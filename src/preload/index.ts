@@ -99,6 +99,8 @@ const api: JarvisAPI = {
     importVoiceFile: () => ipcRenderer.invoke('tts:import-voice'),
     downloadCatalogVoice: (catalogId: string) =>
       ipcRenderer.invoke('tts:download-voice', catalogId),
+    warmup: (voiceId: string, options?: TtsSynthesizeOptions) =>
+      ipcRenderer.send('tts:warmup', voiceId, options),
     stop: () => ipcRenderer.send('tts:stop')
   },
   clipboard: {

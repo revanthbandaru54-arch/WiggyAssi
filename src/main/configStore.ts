@@ -55,13 +55,14 @@ export function createDefaultConfig(): AppConfig {
       widgetPosition: null,
       autoListenOnSummon: true,
       speakReplies: true,
+      voiceSpeed: 1.12,
       focusSafeOverlay: true,
       languageMode: 'auto',
       teluguVoiceId: 'venkatesh',
       hindiVoiceId: 'pratham',
       continuousConversation: true,
       bargeInEnabled: true,
-      preferLocalStt: true,
+      preferLocalStt: false,
       activeCharacter: 'spidey',
       useCharacterPersona: true,
       customCharacters: [],
@@ -274,6 +275,9 @@ export class ConfigStore {
       if (typeof patch.appearance.speakReplies === 'boolean') {
         next.appearance.speakReplies = patch.appearance.speakReplies
       }
+      if (typeof patch.appearance.voiceSpeed === 'number' && Number.isFinite(patch.appearance.voiceSpeed)) {
+        next.appearance.voiceSpeed = Math.max(0.8, Math.min(1.5, Number(patch.appearance.voiceSpeed.toFixed(2))))
+      }
       if (typeof patch.appearance.focusSafeOverlay === 'boolean') {
         next.appearance.focusSafeOverlay = patch.appearance.focusSafeOverlay
       }
@@ -473,6 +477,10 @@ export class ConfigStore {
             typeof appearanceRaw.speakReplies === 'boolean'
               ? appearanceRaw.speakReplies
               : defaults.appearance.speakReplies,
+          voiceSpeed:
+            typeof appearanceRaw.voiceSpeed === 'number'
+              ? appearanceRaw.voiceSpeed
+              : defaults.appearance.voiceSpeed,
           focusSafeOverlay:
             typeof appearanceRaw.focusSafeOverlay === 'boolean'
               ? appearanceRaw.focusSafeOverlay

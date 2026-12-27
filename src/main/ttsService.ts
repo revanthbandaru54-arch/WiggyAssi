@@ -19,8 +19,30 @@ interface ResolvedVoiceEntry extends InstalledVoiceInfo {
   onnxPath: string
 }
 
+interface PendingJob {
+  tempWav: string
+  aborted: boolean
+  resolve: (wavBytes: Buffer | null) => void
+  reject: (err: Error) => void
+  timer: NodeJS.Timeout
+}
+
+interface WarmWorker {
+  key: string
+  child: ChildProcess
+  queue: PendingJob[]
+  stdoutBuf: string
+  stderrTail: string
+  lastUsedAt: number
+  dead: boolean
+}
+
+const MAX_WARM_WORKERS = 3
+const JOB_TIMEOUT_MS = 18000
+
 export class TtsService {
-  private activeChildren = new Set<ChildProcess>()
+  private workers = new Map<string, WarmWorker>()
+  private synthEpoch = 0
 
   private resolveResourcesDir(): string {
     const candidates = [
@@ -133,17 +155,221 @@ export class TtsService {
     return { piperReady, voices }
   }
 
-  public stop(): void {
-    for (const child of this.activeChildren) {
-      if (!child.killed) {
-        try {
-          child.kill()
-        } catch {
-          // Ignore kill error
+  private evictLruWorkers(): void {
+    while (this.workers.size >= MAX_WARM_WORKERS) {
+      let oldest: WarmWorker | null = null
+      for (const w of this.workers.values()) {
+        if (w.queue.length > 0) continue
+        if (!oldest || w.lastUsedAt < oldest.lastUsedAt) {
+          oldest = w
         }
       }
+      if (!oldest) {
+        // Fallback: pick oldest even if busy
+        for (const w of this.workers.values()) {
+          if (!oldest || w.lastUsedAt < oldest.lastUsedAt) {
+            oldest = w
+          }
+        }
+      }
+      if (!oldest) break
+      this.destroyWorker(oldest)
     }
-    this.activeChildren.clear()
+  }
+
+  private destroyWorker(worker: WarmWorker): void {
+    if (worker.dead) return
+    worker.dead = true
+    if (this.workers.get(worker.key) === worker) {
+      this.workers.delete(worker.key)
+    }
+    while (worker.queue.length > 0) {
+      const job = worker.queue.shift()!
+      clearTimeout(job.timer)
+      this.safeUnlink(job.tempWav)
+      if (job.aborted) {
+        job.resolve(null)
+      } else {
+        job.reject(new Error(worker.stderrTail.trim() || 'Piper worker closed unexpectedly'))
+      }
+    }
+    try {
+      worker.child.kill()
+    } catch {
+      // Ignore kill error
+    }
+  }
+
+  private safeUnlink(filePath: string): void {
+    try {
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath)
+    } catch {
+      // Ignore cleanup failure
+    }
+  }
+
+  private getOrCreateWorker(
+    voice: ResolvedVoiceEntry,
+    lengthScale: number,
+    piperDir: string,
+    piperExe: string
+  ): WarmWorker {
+    const lsStr = lengthScale.toFixed(2)
+    const key = `${voice.id}@${lsStr}`
+    const existing = this.workers.get(key)
+    if (existing && !existing.dead && !existing.child.killed) {
+      existing.lastUsedAt = Date.now()
+      return existing
+    }
+
+    this.evictLruWorkers()
+
+    const child = spawn(
+      piperExe,
+      [
+        '--model',
+        voice.onnxPath,
+        '--json-input',
+        '--length_scale',
+        lsStr,
+        '--noise_scale',
+        '0.55',
+        '--noise_w',
+        '0.65',
+        '--sentence_silence',
+        '0.06'
+      ],
+      {
+        cwd: piperDir,
+        windowsHide: true,
+        stdio: ['pipe', 'pipe', 'pipe']
+      }
+    )
+
+    const worker: WarmWorker = {
+      key,
+      child,
+      queue: [],
+      stdoutBuf: '',
+      stderrTail: '',
+      lastUsedAt: Date.now(),
+      dead: false
+    }
+
+    child.stdout?.on('data', (chunk: Buffer) => {
+      worker.stdoutBuf += chunk.toString('utf-8')
+      let nlIdx = worker.stdoutBuf.indexOf('\n')
+      while (nlIdx !== -1) {
+        const line = worker.stdoutBuf.slice(0, nlIdx).trim()
+        worker.stdoutBuf = worker.stdoutBuf.slice(nlIdx + 1)
+        if (line && worker.queue.length > 0) {
+          const job = worker.queue.shift()!
+          clearTimeout(job.timer)
+          worker.lastUsedAt = Date.now()
+          if (job.aborted) {
+            this.safeUnlink(job.tempWav)
+            job.resolve(null)
+          } else {
+            try {
+              if (fs.existsSync(job.tempWav) && fs.statSync(job.tempWav).size > 44) {
+                const wavBytes = fs.readFileSync(job.tempWav)
+                this.safeUnlink(job.tempWav)
+                job.resolve(wavBytes)
+              } else {
+                this.safeUnlink(job.tempWav)
+                job.reject(new Error('Piper produced empty audio output'))
+              }
+            } catch (err) {
+              this.safeUnlink(job.tempWav)
+              job.reject(err instanceof Error ? err : new Error('Failed reading Piper WAV'))
+            }
+          }
+        }
+        nlIdx = worker.stdoutBuf.indexOf('\n')
+      }
+    })
+
+    child.stderr?.on('data', (chunk: Buffer) => {
+      worker.stderrTail = (worker.stderrTail + chunk.toString('utf-8')).slice(-800)
+    })
+
+    child.on('error', () => {
+      this.destroyWorker(worker)
+    })
+
+    child.on('close', () => {
+      this.destroyWorker(worker)
+    })
+
+    this.workers.set(key, worker)
+    return worker
+  }
+
+  public warmup(voiceId: string, options?: TtsSynthesizeOptions): void {
+    const { piperDir, piperExe } = this.getPiperExePath()
+    if (!fs.existsSync(piperExe)) return
+    const entries = this.listAllVoiceEntries()
+    const voice = entries.find((v) => v.id === voiceId)
+    if (!voice) return
+    const lengthScale = Math.max(0.62, Math.min(1.3, options?.lengthScale ?? 0.92))
+    try {
+      this.getOrCreateWorker(voice, lengthScale, piperDir, piperExe)
+    } catch {
+      // Non-fatal background warmup error
+    }
+  }
+
+  public stop(): void {
+    // Cancel pending/in-flight synthesis results WITHOUT killing warm Piper processes
+    // so the very next sentence starts in ~250ms instead of paying a 2s cold load.
+    this.synthEpoch++
+    for (const worker of this.workers.values()) {
+      for (const job of worker.queue) {
+        job.aborted = true
+      }
+    }
+  }
+
+  public dispose(): void {
+    this.synthEpoch++
+    for (const worker of [...this.workers.values()]) {
+      this.destroyWorker(worker)
+    }
+    this.workers.clear()
+  }
+
+  private runJobOnWorker(worker: WarmWorker, cleanText: string): Promise<Buffer | null> {
+    const tempWav = path.join(os.tmpdir(), `jarvis-tts-${randomUUID()}.wav`)
+    return new Promise<Buffer | null>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        const idx = worker.queue.findIndex((j) => j.tempWav === tempWav)
+        if (idx !== -1) worker.queue.splice(idx, 1)
+        this.safeUnlink(tempWav)
+        reject(new Error('Piper warm synthesis timed out'))
+      }, JOB_TIMEOUT_MS)
+
+      const job: PendingJob = {
+        tempWav,
+        aborted: false,
+        resolve,
+        reject,
+        timer
+      }
+
+      worker.queue.push(job)
+      worker.lastUsedAt = Date.now()
+      try {
+        const payload = JSON.stringify({ text: cleanText, output_file: tempWav }) + '\n'
+        worker.child.stdin?.write(Buffer.from(payload, 'utf-8'))
+      } catch (err) {
+        const idx = worker.queue.indexOf(job)
+        if (idx !== -1) worker.queue.splice(idx, 1)
+        clearTimeout(timer)
+        this.safeUnlink(tempWav)
+        this.destroyWorker(worker)
+        reject(err instanceof Error ? err : new Error('Failed writing to Piper stdin'))
+      }
+    })
   }
 
   public async synthesize(
@@ -167,75 +393,33 @@ export class TtsService {
       return { ok: false, engine: 'fallback', error: `Voice "${voiceId}" is not installed` }
     }
 
-    const lengthScale = Math.max(0.76, Math.min(1.3, options?.lengthScale ?? 1.0))
-    const tempWav = path.join(os.tmpdir(), `jarvis-tts-${randomUUID()}.wav`)
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const child = spawn(
-          piperExe,
-          [
-            '--model',
-            voice.onnxPath,
-            '--output_file',
-            tempWav,
-            '--length_scale',
-            lengthScale.toFixed(2),
-            '--noise_scale',
-            '0.62',
-            '--noise_w',
-            '0.75',
-            '--sentence_silence',
-            '0.18',
-            '--quiet'
-          ],
-          {
-            cwd: piperDir,
-            windowsHide: true,
-            stdio: ['pipe', 'ignore', 'pipe']
-          }
-        )
-        this.activeChildren.add(child)
+    const lengthScale = Math.max(0.62, Math.min(1.3, options?.lengthScale ?? 0.92))
+    const myEpoch = this.synthEpoch
 
-        let stderrText = ''
-        child.stderr?.on('data', (chunk: Buffer) => {
-          stderrText += chunk.toString('utf-8')
-        })
-        child.on('error', (err) => {
-          this.activeChildren.delete(child)
-          reject(err)
-        })
-        child.on('close', (code) => {
-          this.activeChildren.delete(child)
-          if (code === 0 && fs.existsSync(tempWav) && fs.statSync(tempWav).size > 44) {
-            resolve()
-          } else {
-            reject(new Error(stderrText.trim() || `Piper exited with code ${code}`))
-          }
-        })
-
-        child.stdin?.write(Buffer.from(`${clean}\n`, 'utf-8'))
-        child.stdin?.end()
-      })
-
-      const wavBytes = fs.readFileSync(tempWav)
-      return {
-        ok: true,
-        wavBase64: wavBytes.toString('base64'),
-        engine: 'piper'
-      }
-    } catch (err) {
-      return {
-        ok: false,
-        engine: 'fallback',
-        error: err instanceof Error ? err.message : 'Piper synthesis failed'
-      }
-    } finally {
+    for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        if (fs.existsSync(tempWav)) fs.unlinkSync(tempWav)
-      } catch {
-        // Ignore cleanup failure
+        const worker = this.getOrCreateWorker(voice, lengthScale, piperDir, piperExe)
+        const wavBytes = await this.runJobOnWorker(worker, clean)
+        if (myEpoch !== this.synthEpoch || !wavBytes) {
+          return { ok: false, engine: 'fallback', error: 'Stopped' }
+        }
+        return {
+          ok: true,
+          wavBase64: wavBytes.toString('base64'),
+          engine: 'piper'
+        }
+      } catch (err) {
+        if (attempt === 1) {
+          return {
+            ok: false,
+            engine: 'fallback',
+            error: err instanceof Error ? err.message : 'Piper synthesis failed'
+          }
+        }
       }
     }
+
+    return { ok: false, engine: 'fallback', error: 'Piper synthesis failed' }
   }
 
   public async importVoiceFile(parentWin?: BrowserWindow): Promise<VoiceMutationResult> {

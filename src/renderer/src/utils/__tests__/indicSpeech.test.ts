@@ -18,4 +18,12 @@ describe('Indic speech chunking & word timings', () => {
     expect(hi.length).toBe(4)
     expect(hi[3].endSec).toBeCloseTo(1.8, 5)
   })
+
+  it('splits first sentence early for faster time-to-first-audio', () => {
+    const first = extractSpeakableChunk('Sure, got it! Here is a longer follow-up sentence.', false, true)
+    expect(first?.chunk).toBe('Sure, got it!')
+
+    const normal = extractSpeakableChunk('Sure, got it! Here is a longer follow-up sentence.', false, false)
+    expect(normal).toBeNull()
+  })
 })

@@ -18,12 +18,18 @@ import { normalizeOpenAIBaseUrl } from './providers/streamUtils'
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta'
 const WHISPER_MODEL_NAME = 'ggml-large-v3-turbo-q5_0.bin'
 
-function cleanWhisperTranscript(raw: string): string {
-  return raw
+function cleanWhisperTranscript(raw: string, langMode: LanguageMode): string {
+  let cleaned = raw
     .replace(/\[[^\]]*\]/g, ' ')
     .replace(/\([^)]*(music|applause|laughter|silence|blank)[^)]*\)/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+
+  // Strip stray leading Devanagari/Tamil artifact when user locked Telugu mode
+  if (langMode === 'te' && /[\u0C00-\u0C7F]{3,}/.test(cleaned)) {
+    cleaned = cleaned.replace(/^[\u0900-\u097F\u0B80-\u0BFF\s"“”]+/, '').trim()
+  }
+  return cleaned
 }
 
 export class VoiceService {
@@ -89,43 +95,19 @@ export class VoiceService {
 
     this.cancelActive()
 
-    // 1. Primary On-Device Multilingual Whisper.cpp (Telugu, Hindi, English — 100% local)
     const whisperStatus = this.getWhisperStatus()
-    if (
-      cfg.appearance.preferLocalStt &&
-      whisperStatus.binaryReady &&
-      whisperStatus.modelReady &&
-      req.wavBase64
-    ) {
-      try {
-        const text = await this.transcribeWithLocalWhisper(
-          req.wavBase64,
-          langMode,
-          whisperStatus.threads,
-          isPartial
-        )
-        const detectedLanguage: SpeechLanguage =
-          langMode === 'te' || langMode === 'hi' || langMode === 'en'
-            ? langMode
-            : detectSpeechLanguage(text)
-        return { ok: true, text, engine: 'whisper-local', detectedLanguage }
-      } catch (err) {
-        if (err instanceof Error && err.message === 'ABORTED') {
-          return { ok: true, text: '', engine: 'whisper-local' }
-        }
-        if (isPartial) {
-          return { ok: true, text: '', engine: 'whisper-local' }
-        }
-        // Fall through to Gemini or SAPI on final recording failure
-      }
-    }
+    const whisperReady = whisperStatus.binaryReady && whisperStatus.modelReady && Boolean(req.wavBase64)
+    const hasGemini = Boolean(cfg.gemini.apiKey.trim())
+    const forceLocalStt =
+      cfg.aiRoutingMode === 'local' || cfg.appearance.preferLocalStt || !hasGemini
 
     const signal = isPartial
       ? (this.activePartialController = new AbortController()).signal
       : undefined
 
-    // 2. Gemini native multimodal audio transcription (native Telugu/Hindi/English script)
-    if (cfg.activeProvider === 'gemini' && cfg.gemini.apiKey.trim()) {
+    // 1. In Hybrid / Cloud mode with Gemini key (default): use fast, highly accurate
+    //    multimodal Indic STT first so Telugu is never misclassified as Hindi/Devanagari.
+    if (!forceLocalStt && hasGemini) {
       try {
         const text = await this.transcribeWithGemini(
           cfg.gemini.apiKey.trim(),
@@ -145,19 +127,60 @@ export class VoiceService {
         if (err instanceof Error && err.name === 'AbortError') {
           return { ok: true, text: '', engine: 'gemini' }
         }
-        if (!isPartial && req.wavBase64) {
-          const fallback = await this.transcribeWithWindowsSapi(req.wavBase64, false)
-          if (fallback.ok) return fallback
+        // Automatically fall through to on-device Whisper when offline or Gemini fails
+      }
+    }
+
+    // 2. On-Device Multilingual Whisper.cpp (fast greedy mode: -bo 1 -bs 1)
+    if (whisperReady && req.wavBase64) {
+      try {
+        const text = await this.transcribeWithLocalWhisper(
+          req.wavBase64,
+          langMode,
+          whisperStatus.threads,
+          isPartial
+        )
+        const detectedLanguage: SpeechLanguage =
+          langMode === 'te' || langMode === 'hi' || langMode === 'en'
+            ? langMode
+            : detectSpeechLanguage(text)
+        return { ok: true, text, engine: 'whisper-local', detectedLanguage }
+      } catch (err) {
+        if (err instanceof Error && err.message === 'ABORTED') {
+          return { ok: true, text: '', engine: 'whisper-local' }
         }
-        return {
-          ok: false,
-          engine: 'gemini',
-          error: err instanceof Error ? err.message : 'Gemini audio transcription failed'
+        if (isPartial) {
+          return { ok: true, text: '', engine: 'whisper-local' }
+        }
+        // Fall through to Gemini (if available) or Windows SAPI
+      }
+    }
+
+    // 3. Gemini fallback if local Whisper failed while Gemini key is available
+    if (forceLocalStt && hasGemini) {
+      try {
+        const text = await this.transcribeWithGemini(
+          cfg.gemini.apiKey.trim(),
+          getEffectiveModel(cfg, 'gemini'),
+          req.audioBase64,
+          req.mimeType,
+          langMode,
+          isPartial,
+          signal
+        )
+        const detectedLanguage: SpeechLanguage =
+          langMode === 'te' || langMode === 'hi' || langMode === 'en'
+            ? langMode
+            : detectSpeechLanguage(text)
+        return { ok: true, text, engine: 'gemini', detectedLanguage }
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return { ok: true, text: '', engine: 'gemini' }
         }
       }
     }
 
-    // 3. OpenAI-compatible /audio/transcriptions endpoint
+    // 4. OpenAI-compatible /audio/transcriptions endpoint
     if (cfg.activeProvider === 'custom' && cfg.custom.baseUrl.trim()) {
       try {
         const text = await this.transcribeWithWhisperEndpoint(
@@ -172,7 +195,10 @@ export class VoiceService {
           ok: true,
           text,
           engine: 'whisper',
-          detectedLanguage: detectSpeechLanguage(text)
+          detectedLanguage:
+            langMode === 'te' || langMode === 'hi' || langMode === 'en'
+              ? langMode
+              : detectSpeechLanguage(text)
         }
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') {
@@ -181,7 +207,7 @@ export class VoiceService {
       }
     }
 
-    // 4. Offline Windows SAPI fallback
+    // 5. Offline Windows SAPI fallback
     if (!req.wavBase64) {
       if (isPartial) {
         return { ok: true, text: '', engine: 'windows-sapi' }
@@ -221,6 +247,11 @@ export class VoiceService {
         langMode === 'auto' ? 'auto' : langMode,
         '-t',
         String(threads),
+        '-bo',
+        '1',
+        '-bs',
+        '1',
+        '--no-fallback',
         '--no-timestamps',
         '-otxt',
         '-of',
@@ -245,7 +276,7 @@ export class VoiceService {
           } catch {
             // Ignore timeout kill failure
           }
-        }, isPartial ? 9000 : 25000)
+        }, isPartial ? 8000 : 22000)
 
         child.stderr?.on('data', (chunk: Buffer) => {
           stderrText = (stderrText + chunk.toString('utf-8')).slice(-600)
@@ -277,7 +308,7 @@ export class VoiceService {
       }
 
       const raw = fs.readFileSync(outTxt, 'utf-8')
-      const cleaned = cleanWhisperTranscript(raw)
+      const cleaned = cleanWhisperTranscript(raw, langMode)
       if (!cleaned && !isPartial) {
         throw new Error('No speech detected.')
       }
@@ -305,12 +336,12 @@ export class VoiceService {
     const cleanMime = mimeType.split(';')[0] || 'audio/webm'
     const langHint =
       langMode === 'te'
-        ? 'The speaker is speaking Telugu; transcribe strictly in native Telugu script (తెలుగు).'
+        ? 'The speaker is speaking TELUGU. Transcribe strictly in native Telugu script (తెలుగు). NEVER write Hindi/Devanagari or Tamil script.'
         : langMode === 'hi'
-          ? 'The speaker is speaking Hindi; transcribe strictly in native Devanagari script (हिन्दी).'
+          ? 'The speaker is speaking HINDI. Transcribe strictly in native Devanagari script (हिन्दी).'
           : langMode === 'en'
             ? 'The speaker is speaking English.'
-            : 'The speaker may speak Telugu (తెలుగు), Hindi (हिन्दी), or English. Always preserve the exact native script spoken.'
+            : 'Listen carefully to the spoken language: it may be Telugu (తెలుగు), Hindi (हिन्दी), or English (including Tenglish/Hinglish). NEVER transcribe Telugu speech in Hindi/Devanagari or Tamil script—if the speaker speaks Telugu, write it strictly in Telugu script (తెలుగు). If Hindi, write strictly in Devanagari (हिन्दी). If English, write in English.'
 
     const instruction = isPartial
       ? `Transcribe the exact words spoken so far verbatim. ${langHint} Return ONLY the exact words heard with no quotes, labels, or commentary. If no intelligible words are heard yet, return an empty string.`

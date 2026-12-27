@@ -41,6 +41,16 @@ describe('focusSafeOverlay configuration', () => {
   it('defaults focusSafeOverlay to true', () => {
     const defaults = createDefaultConfig()
     expect(defaults.appearance.focusSafeOverlay).toBe(true)
+    expect(defaults.appearance.voiceSpeed).toBe(1.12)
+    expect(defaults.appearance.preferLocalStt).toBe(false)
+  })
+
+  it('clamps voiceSpeed between 0.8 and 1.5', () => {
+    makeTempDir()
+    const store = new ConfigStore()
+    expect(store.update({ appearance: { voiceSpeed: 2.5 } }).appearance.voiceSpeed).toBe(1.5)
+    expect(store.update({ appearance: { voiceSpeed: 0.3 } }).appearance.voiceSpeed).toBe(0.8)
+    expect(store.update({ appearance: { voiceSpeed: 1.25 } }).appearance.voiceSpeed).toBe(1.25)
   })
 
   it('toggles focusSafeOverlay cleanly via update()', () => {

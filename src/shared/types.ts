@@ -88,6 +88,7 @@ export interface AppearanceConfig {
   widgetPosition: WidgetPosition | null
   autoListenOnSummon: boolean
   speakReplies: boolean
+  voiceSpeed: number
   focusSafeOverlay: boolean
   languageMode: LanguageMode
   teluguVoiceId: string
@@ -295,6 +296,7 @@ export interface SendPromptOptions {
   forceNewSession?: boolean
   inputMode?: 'voice' | 'typed'
   sttEngine?: string
+  detectedLanguage?: SpeechLanguage
 }
 
 export interface WhisperStatus {
@@ -416,6 +418,7 @@ export interface JarvisAPI {
     getStatus: () => Promise<VoicePackStatus>
     importVoiceFile: () => Promise<VoiceMutationResult>
     downloadCatalogVoice: (catalogId: string) => Promise<VoiceMutationResult>
+    warmup: (voiceId: string, options?: TtsSynthesizeOptions) => void
     stop: () => void
   }
   clipboard: {
