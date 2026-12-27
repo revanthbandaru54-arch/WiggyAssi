@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { detectSpeechLanguage, resolveVoiceForLanguage } from '../../shared/characters'
+import { WHISPER_MODEL_CATALOG } from '../../shared/types'
 import { classifyHybridRoute } from '../providers/providerManager'
 
 describe('detectSpeechLanguage', () => {
@@ -104,5 +105,20 @@ describe('classifyHybridRoute', () => {
         hasLocal: true
       }).route
     ).toBe('local')
+  })
+})
+
+describe('WHISPER_MODEL_CATALOG', () => {
+  it('defines four tiers with exactly one recommended bundled model', () => {
+    expect(WHISPER_MODEL_CATALOG.map((m) => m.id)).toEqual([
+      'base',
+      'small',
+      'large-v3-turbo-q5_0',
+      'large-v3-q5_0'
+    ])
+    const bundled = WHISPER_MODEL_CATALOG.filter((m) => m.bundled)
+    expect(bundled).toHaveLength(1)
+    expect(bundled[0].id).toBe('large-v3-turbo-q5_0')
+    expect(bundled[0].recommended).toBe(true)
   })
 })

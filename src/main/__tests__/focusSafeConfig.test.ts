@@ -44,6 +44,18 @@ describe('focusSafeOverlay configuration', () => {
     expect(defaults.appearance.voiceSpeed).toBe(1.12)
     expect(defaults.appearance.preferLocalStt).toBe(false)
     expect(defaults.appearance.englishVoiceId).toBe('auto')
+    expect(defaults.localLlm.whisperModelId).toBe('large-v3-turbo-q5_0')
+  })
+
+  it('persists whisperModelId and setupCompleted cleanly via update()', () => {
+    makeTempDir()
+    const store = new ConfigStore()
+    const updated = store.update({
+      setupCompleted: true,
+      localLlm: { whisperModelId: 'small' }
+    })
+    expect(updated.setupCompleted).toBe(true)
+    expect(updated.localLlm.whisperModelId).toBe('small')
   })
 
   it('persists englishVoiceId cleanly via update()', () => {

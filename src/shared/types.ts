@@ -19,6 +19,91 @@ export type AiRoutingMode = 'hybrid' | 'local' | 'cloud'
 
 export type LocalRuntimeType = 'builtin' | 'ollama'
 
+export type WhisperModelTierId =
+  | 'base'
+  | 'small'
+  | 'large-v3-turbo-q5_0'
+  | 'large-v3-q5_0'
+
+export interface WhisperModelCatalogItem {
+  id: WhisperModelTierId
+  name: string
+  tierLabel: string
+  fileName: string
+  sizeMb: number
+  ramGb: number
+  speedScore: number
+  accuracyScore: number
+  indicRating: string
+  summary: string
+  downloadUrl: string
+  bundled: boolean
+  recommended?: boolean
+  installed?: boolean
+  active?: boolean
+}
+
+export const WHISPER_MODEL_CATALOG: WhisperModelCatalogItem[] = [
+  {
+    id: 'base',
+    name: 'Whisper Base',
+    tierLabel: 'Fast',
+    fileName: 'ggml-base.bin',
+    sizeMb: 142,
+    ramGb: 1,
+    speedScore: 96,
+    accuracyScore: 74,
+    indicRating: 'Basic Indic · Best for English',
+    summary: 'Ultra-lightweight on-device speech recognition with instant response on any laptop.',
+    downloadUrl: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin',
+    bundled: false
+  },
+  {
+    id: 'small',
+    name: 'Whisper Small',
+    tierLabel: 'Balanced',
+    fileName: 'ggml-small.bin',
+    sizeMb: 466,
+    ramGb: 2,
+    speedScore: 84,
+    accuracyScore: 85,
+    indicRating: 'Good English · Fair Indic',
+    summary: 'Balanced speed and accuracy for everyday voice commands and dictation.',
+    downloadUrl: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin',
+    bundled: false
+  },
+  {
+    id: 'large-v3-turbo-q5_0',
+    name: 'Whisper Large v3 Turbo Q5',
+    tierLabel: 'Studio Pro',
+    fileName: 'ggml-large-v3-turbo-q5_0.bin',
+    sizeMb: 547,
+    ramGb: 3,
+    speedScore: 88,
+    accuracyScore: 95,
+    indicRating: 'Great Telugu, Hindi & English',
+    summary: 'Pre-bundled offline in Setup. Best balance of blazing speed and high multilingual accuracy.',
+    downloadUrl:
+      'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin',
+    bundled: true,
+    recommended: true
+  },
+  {
+    id: 'large-v3-q5_0',
+    name: 'Whisper Large v3 Full Q5',
+    tierLabel: 'Ultra Max',
+    fileName: 'ggml-large-v3-q5_0.bin',
+    sizeMb: 1080,
+    ramGb: 5,
+    speedScore: 68,
+    accuracyScore: 99,
+    indicRating: 'Maximum Telugu, Hindi & English',
+    summary: 'Flagship full-encoder model for maximum transcription precision on capable hardware.',
+    downloadUrl: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-q5_0.bin',
+    bundled: false
+  }
+]
+
 export type DashboardTab =
   | 'command'
   | 'models'
@@ -74,6 +159,7 @@ export interface HotkeyConfig {
 export interface LocalLlmConfig {
   runtime: LocalRuntimeType
   activeModelId: string
+  whisperModelId: WhisperModelTierId
   port: number
   threads: number
 }
@@ -105,6 +191,7 @@ export interface AppearanceConfig {
 
 export interface AppConfig {
   configVersion?: number
+  setupCompleted?: boolean
   activeProvider: ProviderType
   aiRoutingMode: AiRoutingMode
   localLlm: LocalLlmConfig
@@ -133,6 +220,7 @@ export interface PublicCustomProviderConfig {
 }
 
 export interface PublicConfig {
+  setupCompleted?: boolean
   activeProvider: ProviderType
   aiRoutingMode: AiRoutingMode
   localLlm: LocalLlmConfig
@@ -146,6 +234,7 @@ export interface PublicConfig {
 }
 
 export interface ConfigUpdatePatch {
+  setupCompleted?: boolean
   activeProvider?: ProviderType
   aiRoutingMode?: AiRoutingMode
   localLlm?: Partial<LocalLlmConfig>
@@ -310,6 +399,28 @@ export interface WhisperStatus {
   threads: number
 }
 
+export interface WhisperDownloadProgress {
+  modelId: WhisperModelTierId
+  receivedBytes: number
+  totalBytes: number
+  percent: number
+  speedMbps: number
+  status: 'downloading' | 'complete' | 'canceled' | 'error'
+  error?: string
+}
+
+export interface SetupInitialState {
+  selectedTier: WhisperModelTierId | 'cloud'
+  fromInstaller: boolean
+  cpuCount: number
+  cpuModel: string
+  totalRamGb: number
+  whisperBinaryReady: boolean
+  piperReady: boolean
+  llamaReady: boolean
+  models: WhisperModelCatalogItem[]
+}
+
 export interface LocalModelCatalogItem {
   id: string
   name: string
@@ -440,5 +551,18 @@ export interface JarvisAPI {
     deleteModel: (modelId: string) => Promise<{ ok: boolean; error?: string; status: LocalAiStatus }>
     onDownloadProgress: (cb: (progress: LocalModelDownloadProgress) => void) => () => void
     onStatusChange: (cb: (status: LocalAiStatus) => void) => () => void
+  }
+  whisper: {
+    listModels: () => Promise<WhisperModelCatalogItem[]>
+    selectModel: (modelId: WhisperModelTierId) => Promise<{ ok: boolean; error?: string }>
+    downloadModel: (modelId: WhisperModelTierId) => Promise<{ ok: boolean; error?: string }>
+    cancelDownload: (modelId: WhisperModelTierId) => Promise<void>
+    onDownloadProgress: (cb: (progress: WhisperDownloadProgress) => void) => () => void
+  }
+  setup: {
+    getState: () => Promise<SetupInitialState>
+    complete: (opts?: { launchOverlay?: boolean }) => Promise<void>
+    openWizard: () => Promise<void>
+    windowControl: (action: 'minimize' | 'close') => void
   }
 }

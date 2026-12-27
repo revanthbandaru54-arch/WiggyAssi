@@ -1,3 +1,4 @@
+import os from 'os'
 import { randomUUID } from 'crypto'
 import { app, clipboard, globalShortcut, ipcMain } from 'electron'
 import { detectSpeechLanguage, resolveCharacter } from '@shared/characters'
@@ -8,9 +9,11 @@ import {
   MessageSource,
   ProviderType,
   SendPromptOptions,
+  SetupInitialState,
   StreamEvent,
   TtsSynthesizeOptions,
   VoiceTranscribeRequest,
+  WhisperModelTierId,
   WindowControlAction
 } from '@shared/types'
 import { ConfigStore, getEffectiveModel } from './configStore'
@@ -119,9 +122,28 @@ if (!singleInstance) {
     })
 
     const startHidden = process.argv.includes('--hidden')
+    const forceSetup = process.argv.includes('--setup')
+    const installerChoice = voiceService.readInstallerChoice()
+    const shouldShowSetup =
+      forceSetup || (Boolean(installerChoice?.pendingWizard) && !configStore.getConfig().setupCompleted)
+
+    if (installerChoice && shouldShowSetup) {
+      if (installerChoice.selectedTier === 'cloud') {
+        configStore.update({ appearance: { preferLocalStt: false } })
+      } else if (voiceService.selectWhisperModel(installerChoice.selectedTier).ok) {
+        // Applied pre-selected installed tier
+      } else {
+        configStore.update({ localLlm: { whisperModelId: installerChoice.selectedTier } })
+      }
+    }
+
     configStore.syncLoginSetting(configStore.getConfig().appearance.launchAtLogin)
-    windowManager.createWindows(!startHidden)
+    windowManager.createWindows(!startHidden && !shouldShowSetup)
     trayManager.init()
+
+    if (shouldShowSetup) {
+      windowManager.openSetupWindow()
+    }
 
     const initialHotkey = configStore.getConfig().hotkeys.summonWidget
     const hotkeyRes = registerSummonHotkey(initialHotkey, windowManager)
@@ -456,6 +478,60 @@ if (!singleInstance) {
     ipcMain.handle('local-ai:delete-model', (_evt, modelId: string) =>
       localLlmManager!.deleteModel(modelId)
     )
+
+    // --- IPC: Multi-Tier Whisper Models & Interactive Setup Studio ---
+    ipcMain.handle('whisper:list-models', () => voiceService.listWhisperModels())
+    ipcMain.handle('whisper:select-model', (_evt, modelId: WhisperModelTierId) => {
+      const res = voiceService.selectWhisperModel(modelId)
+      if (res.ok) {
+        windowManager?.broadcastToAll('config:updated', configStore.getPublicConfig())
+      }
+      return res
+    })
+    ipcMain.handle('whisper:download-model', async (_evt, modelId: WhisperModelTierId) => {
+      const res = await voiceService.downloadWhisperModel(modelId, (progress) => {
+        windowManager?.broadcastToAll('whisper:download-progress', progress)
+      })
+      if (res.ok) {
+        windowManager?.broadcastToAll('config:updated', configStore.getPublicConfig())
+      }
+      return res
+    })
+    ipcMain.handle('whisper:cancel-download', (_evt, modelId: WhisperModelTierId) => {
+      voiceService.cancelWhisperDownload(modelId)
+    })
+
+    ipcMain.handle('setup:get-state', async (): Promise<SetupInitialState> => {
+      const choice = voiceService.readInstallerChoice()
+      const cfg = configStore.getConfig()
+      const wStatus = voiceService.getWhisperStatus()
+      const ttsStatus = ttsService.getStatus()
+      const localStatus = await localLlmManager!.getStatus()
+      const cpus = os.cpus()
+      return {
+        selectedTier: choice?.selectedTier ?? cfg.localLlm.whisperModelId,
+        fromInstaller: Boolean(choice?.pendingWizard),
+        cpuCount: cpus?.length || 4,
+        cpuModel: cpus?.[0]?.model?.trim() || 'Modern CPU',
+        totalRamGb: Number((os.totalmem() / 1073741824).toFixed(1)),
+        whisperBinaryReady: wStatus.binaryReady,
+        piperReady: ttsStatus.piperReady,
+        llamaReady: localStatus.llamaBinaryReady,
+        models: voiceService.listWhisperModels()
+      }
+    })
+    ipcMain.handle('setup:complete', (_evt, opts?: { launchOverlay?: boolean }) => {
+      configStore.update({ setupCompleted: true })
+      voiceService.markInstallerWizardComplete()
+      windowManager?.broadcastToAll('config:updated', configStore.getPublicConfig())
+      windowManager?.closeSetupAndOpenDashboard(Boolean(opts?.launchOverlay))
+    })
+    ipcMain.handle('setup:open-wizard', () => {
+      windowManager?.openSetupWindow()
+    })
+    ipcMain.on('setup:window-control', (_evt, action: 'minimize' | 'close') => {
+      windowManager?.controlSetupWindow(action)
+    })
   })
 
   app.on('before-quit', () => {

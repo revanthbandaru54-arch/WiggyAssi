@@ -18,11 +18,13 @@ export function createDefaultConfig(): AppConfig {
   const defaultThreads = Math.max(4, Math.min(16, Math.floor((os.cpus()?.length || 8) / 2)))
   return {
     configVersion: CURRENT_CONFIG_VERSION,
+    setupCompleted: false,
     activeProvider: 'gemini',
     aiRoutingMode: 'hybrid',
     localLlm: {
       runtime: 'builtin',
       activeModelId: 'gemma-3-4b',
+      whisperModelId: 'large-v3-turbo-q5_0',
       port: 11435,
       threads: defaultThreads
     },
@@ -149,6 +151,7 @@ export class ConfigStore {
   public getPublicConfig(): PublicConfig {
     const c = this.config
     return {
+      setupCompleted: c.setupCompleted,
       activeProvider: c.activeProvider,
       aiRoutingMode: c.aiRoutingMode,
       localLlm: { ...c.localLlm },
@@ -189,6 +192,9 @@ export class ConfigStore {
     if (patch.activeProvider) {
       next.activeProvider = patch.activeProvider
     }
+    if (typeof patch.setupCompleted === 'boolean') {
+      next.setupCompleted = patch.setupCompleted
+    }
     if (
       patch.aiRoutingMode === 'hybrid' ||
       patch.aiRoutingMode === 'local' ||
@@ -202,6 +208,14 @@ export class ConfigStore {
       }
       if (typeof patch.localLlm.activeModelId === 'string' && patch.localLlm.activeModelId.trim()) {
         next.localLlm.activeModelId = patch.localLlm.activeModelId.trim()
+      }
+      if (
+        patch.localLlm.whisperModelId === 'base' ||
+        patch.localLlm.whisperModelId === 'small' ||
+        patch.localLlm.whisperModelId === 'large-v3-turbo-q5_0' ||
+        patch.localLlm.whisperModelId === 'large-v3-q5_0'
+      ) {
+        next.localLlm.whisperModelId = patch.localLlm.whisperModelId
       }
       if (typeof patch.localLlm.port === 'number' && Number.isFinite(patch.localLlm.port)) {
         next.localLlm.port = Math.max(1024, Math.min(65535, Math.round(patch.localLlm.port)))
@@ -378,6 +392,8 @@ export class ConfigStore {
       const localLlmRaw = (raw.localLlm as Record<string, unknown> | undefined) ?? {}
 
       const merged = this.applyPatch(defaults, {
+        setupCompleted:
+          typeof raw.setupCompleted === 'boolean' ? raw.setupCompleted : defaults.setupCompleted,
         activeProvider:
           raw.activeProvider === 'gemini' ||
           raw.activeProvider === 'ollama' ||
@@ -399,6 +415,13 @@ export class ConfigStore {
             typeof localLlmRaw.activeModelId === 'string' && localLlmRaw.activeModelId.trim()
               ? localLlmRaw.activeModelId.trim()
               : defaults.localLlm.activeModelId,
+          whisperModelId:
+            localLlmRaw.whisperModelId === 'base' ||
+            localLlmRaw.whisperModelId === 'small' ||
+            localLlmRaw.whisperModelId === 'large-v3-turbo-q5_0' ||
+            localLlmRaw.whisperModelId === 'large-v3-q5_0'
+              ? localLlmRaw.whisperModelId
+              : defaults.localLlm.whisperModelId,
           port:
             typeof localLlmRaw.port === 'number'
               ? localLlmRaw.port

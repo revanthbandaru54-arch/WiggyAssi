@@ -1,6 +1,6 @@
 {
   "name": "wiggyassi",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "WiggyAssi — Standalone Windows desktop AI assistant with Telugu/Hindi/English native voices, on-device Whisper STT, hybrid local+cloud AI (llama.cpp + Ollama + Gemini), hands-free barge-in, 3D companions, and native Studio Dashboard",
   "author": "Revanth Bandaru",
   "license": "MIT",
@@ -19,7 +19,9 @@
     "setup:local-ai": "node scripts/download-local-ai.mjs",
     "version:record": "node scripts/record-version.mjs",
     "generate:icon": "node scripts/generate-icon.mjs",
-    "dist:win": "electron-vite build && electron-builder --win"
+    "generate:installer-assets": "node scripts/generate-installer-assets.mjs",
+    "dist:win": "electron-vite build && electron-builder --win",
+    "dist:setup": "node scripts/generate-installer-assets.mjs && electron-vite build && electron-builder --win --config electron-builder-setup.yml"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

@@ -3,6 +3,8 @@ import { randomUUID } from 'crypto'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import { Readable } from 'stream'
+import { finished } from 'stream/promises'
 import { app } from 'electron'
 import { detectSpeechLanguage } from '@shared/characters'
 import {
@@ -10,13 +12,23 @@ import {
   SpeechLanguage,
   VoiceTranscribeRequest,
   VoiceTranscribeResult,
+  WHISPER_MODEL_CATALOG,
+  WhisperDownloadProgress,
+  WhisperModelCatalogItem,
+  WhisperModelTierId,
   WhisperStatus
 } from '@shared/types'
 import { ConfigStore, getEffectiveModel } from './configStore'
 import { normalizeOpenAIBaseUrl } from './providers/streamUtils'
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta'
-const WHISPER_MODEL_NAME = 'ggml-large-v3-turbo-q5_0.bin'
+const MIN_WHISPER_MODEL_BYTES = 50 * 1024 * 1024
+
+export interface InstallerChoice {
+  selectedTier: WhisperModelTierId | 'cloud'
+  pendingWizard: boolean
+  filePath?: string
+}
 
 function cleanWhisperTranscript(raw: string, langMode: LanguageMode): string {
   let cleaned = raw
@@ -35,10 +47,11 @@ function cleanWhisperTranscript(raw: string, langMode: LanguageMode): string {
 export class VoiceService {
   private activePartialController: AbortController | null = null
   private activeWhisperChild: ChildProcess | null = null
+  private downloadControllers = new Map<string, AbortController>()
 
   constructor(private readonly configStore: ConfigStore) {}
 
-  private resolveWhisperDir(): string {
+  public resolveWhisperDir(): string {
     const candidates = [
       process.env['PORTABLE_EXECUTABLE_DIR']
         ? path.join(process.env['PORTABLE_EXECUTABLE_DIR'], 'resources', 'whisper')
@@ -56,18 +69,287 @@ export class VoiceService {
     return candidates[candidates.length - 1]
   }
 
+  public getUserWhisperModelsDir(): string {
+    return path.join(app.getPath('userData'), 'whisper-models')
+  }
+
+  public readInstallerChoice(): InstallerChoice | null {
+    const completeFlag = path.join(app.getPath('userData'), 'setup-complete.flag')
+    const alreadyFlagged = fs.existsSync(completeFlag)
+    const candidates = [
+      path.join(this.resolveWhisperDir(), 'installer-choice.json'),
+      path.join(app.getPath('userData'), 'installer-choice.json')
+    ]
+    for (const filePath of candidates) {
+      if (!fs.existsSync(filePath)) continue
+      try {
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as {
+          selectedTier?: string
+          pendingWizard?: boolean
+        }
+        const validTiers = new Set<string>([
+          'base',
+          'small',
+          'large-v3-turbo-q5_0',
+          'large-v3-q5_0',
+          'cloud'
+        ])
+        const tier =
+          parsed.selectedTier && validTiers.has(parsed.selectedTier)
+            ? (parsed.selectedTier as WhisperModelTierId | 'cloud')
+            : 'large-v3-turbo-q5_0'
+        return {
+          selectedTier: tier,
+          pendingWizard: Boolean(parsed.pendingWizard) && !alreadyFlagged,
+          filePath
+        }
+      } catch {
+        // Ignore malformed installer choice JSON
+      }
+    }
+    return null
+  }
+
+  public markInstallerWizardComplete(): void {
+    const choice = this.readInstallerChoice()
+    if (choice?.filePath) {
+      try {
+        fs.writeFileSync(
+          choice.filePath,
+          JSON.stringify(
+            { selectedTier: choice.selectedTier, pendingWizard: false },
+            null,
+            2
+          ),
+          'utf-8'
+        )
+      } catch {
+        // Fall through to userData flag when install folder is read-only
+      }
+    }
+    try {
+      const userDir = app.getPath('userData')
+      fs.mkdirSync(userDir, { recursive: true })
+      fs.writeFileSync(path.join(userDir, 'setup-complete.flag'), new Date().toISOString(), 'utf-8')
+    } catch {
+      // Ignore write error
+    }
+  }
+
+  public findModelFilePath(fileName: string): string | null {
+    const candidates = [
+      path.join(this.getUserWhisperModelsDir(), fileName),
+      path.join(this.resolveWhisperDir(), 'models', fileName)
+    ]
+    for (const p of candidates) {
+      try {
+        if (fs.existsSync(p) && fs.statSync(p).size >= MIN_WHISPER_MODEL_BYTES) {
+          return p
+        }
+      } catch {
+        // Ignore stat error
+      }
+    }
+    return null
+  }
+
+  public resolveWhisperModelPath(preferredId?: WhisperModelTierId): {
+    modelId: WhisperModelTierId
+    fileName: string
+    modelPath: string | null
+  } {
+    const cfgPreferred = preferredId ?? this.configStore.getConfig().localLlm.whisperModelId
+    const preferredItem =
+      WHISPER_MODEL_CATALOG.find((m) => m.id === cfgPreferred) ??
+      WHISPER_MODEL_CATALOG.find((m) => m.id === 'large-v3-turbo-q5_0')!
+
+    const directPath = this.findModelFilePath(preferredItem.fileName)
+    if (directPath) {
+      return {
+        modelId: preferredItem.id,
+        fileName: preferredItem.fileName,
+        modelPath: directPath
+      }
+    }
+
+    for (const item of WHISPER_MODEL_CATALOG) {
+      const fallbackPath = this.findModelFilePath(item.fileName)
+      if (fallbackPath) {
+        return {
+          modelId: item.id,
+          fileName: item.fileName,
+          modelPath: fallbackPath
+        }
+      }
+    }
+
+    return {
+      modelId: preferredItem.id,
+      fileName: preferredItem.fileName,
+      modelPath: null
+    }
+  }
+
+  public listWhisperModels(): WhisperModelCatalogItem[] {
+    const active = this.resolveWhisperModelPath()
+    return WHISPER_MODEL_CATALOG.map((item) => {
+      const installed = Boolean(this.findModelFilePath(item.fileName))
+      return {
+        ...item,
+        installed,
+        active: installed && active.modelId === item.id
+      }
+    })
+  }
+
+  public selectWhisperModel(modelId: WhisperModelTierId): { ok: boolean; error?: string } {
+    const item = WHISPER_MODEL_CATALOG.find((m) => m.id === modelId)
+    if (!item) {
+      return { ok: false, error: `Unknown Whisper model tier "${modelId}".` }
+    }
+    if (!this.findModelFilePath(item.fileName)) {
+      return { ok: false, error: `${item.name} is not downloaded yet.` }
+    }
+    this.configStore.update({ localLlm: { whisperModelId: modelId } })
+    return { ok: true }
+  }
+
+  public cancelWhisperDownload(modelId: WhisperModelTierId): void {
+    const controller = this.downloadControllers.get(modelId)
+    if (controller) {
+      controller.abort()
+      this.downloadControllers.delete(modelId)
+    }
+  }
+
+  public async downloadWhisperModel(
+    modelId: WhisperModelTierId,
+    onProgress: (progress: WhisperDownloadProgress) => void
+  ): Promise<{ ok: boolean; error?: string }> {
+    const item = WHISPER_MODEL_CATALOG.find((m) => m.id === modelId)
+    if (!item) {
+      return { ok: false, error: `Unknown Whisper model tier "${modelId}".` }
+    }
+
+    if (this.findModelFilePath(item.fileName)) {
+      this.configStore.update({ localLlm: { whisperModelId: modelId } })
+      onProgress({
+        modelId,
+        receivedBytes: item.sizeMb * 1048576,
+        totalBytes: item.sizeMb * 1048576,
+        percent: 100,
+        speedMbps: 0,
+        status: 'complete'
+      })
+      return { ok: true }
+    }
+
+    this.cancelWhisperDownload(modelId)
+    const controller = new AbortController()
+    this.downloadControllers.set(modelId, controller)
+
+    const destDir = this.getUserWhisperModelsDir()
+    fs.mkdirSync(destDir, { recursive: true })
+    const dest = path.join(destDir, item.fileName)
+    const tmp = `${dest}.tmp`
+
+    try {
+      const res = await fetch(item.downloadUrl, {
+        redirect: 'follow',
+        signal: controller.signal
+      })
+      if (!res.ok || !res.body) {
+        throw new Error(`Download failed with HTTP ${res.status}`)
+      }
+      const totalBytes =
+        Number(res.headers.get('content-length') || 0) || item.sizeMb * 1048576
+      let receivedBytes = 0
+      const startedAt = Date.now()
+      let lastEmit = 0
+
+      const ws = fs.createWriteStream(tmp)
+      const reader = Readable.fromWeb(res.body as unknown as import('stream/web').ReadableStream)
+      reader.on('data', (chunk: Buffer) => {
+        receivedBytes += chunk.length
+        const now = Date.now()
+        if (now - lastEmit >= 120 || receivedBytes >= totalBytes) {
+          lastEmit = now
+          const elapsedSec = Math.max(0.1, (now - startedAt) / 1000)
+          onProgress({
+            modelId,
+            receivedBytes,
+            totalBytes,
+            percent: Math.min(99, Math.round((receivedBytes / totalBytes) * 100)),
+            speedMbps: Number(((receivedBytes / 1048576) / elapsedSec).toFixed(1)),
+            status: 'downloading'
+          })
+        }
+      })
+
+      await finished(reader.pipe(ws))
+      if (fs.statSync(tmp).size < MIN_WHISPER_MODEL_BYTES) {
+        throw new Error('Downloaded Whisper model file appears incomplete.')
+      }
+      fs.renameSync(tmp, dest)
+      this.configStore.update({ localLlm: { whisperModelId: modelId } })
+      onProgress({
+        modelId,
+        receivedBytes,
+        totalBytes: receivedBytes,
+        percent: 100,
+        speedMbps: 0,
+        status: 'complete'
+      })
+      return { ok: true }
+    } catch (err) {
+      try {
+        if (fs.existsSync(tmp)) fs.unlinkSync(tmp)
+      } catch {
+        // Ignore temp cleanup failure
+      }
+      if (err instanceof Error && err.name === 'AbortError') {
+        onProgress({
+          modelId,
+          receivedBytes: 0,
+          totalBytes: item.sizeMb * 1048576,
+          percent: 0,
+          speedMbps: 0,
+          status: 'canceled'
+        })
+        return { ok: false, error: 'Canceled' }
+      }
+      const message = err instanceof Error ? err.message : 'Whisper model download failed'
+      onProgress({
+        modelId,
+        receivedBytes: 0,
+        totalBytes: item.sizeMb * 1048576,
+        percent: 0,
+        speedMbps: 0,
+        status: 'error',
+        error: message
+      })
+      return { ok: false, error: message }
+    } finally {
+      if (this.downloadControllers.get(modelId) === controller) {
+        this.downloadControllers.delete(modelId)
+      }
+    }
+  }
+
   public getWhisperStatus(): WhisperStatus {
     const whisperDir = this.resolveWhisperDir()
     const exePath = path.join(whisperDir, 'whisper-cli.exe')
-    const modelPath = path.join(whisperDir, 'models', WHISPER_MODEL_NAME)
+    const resolved = this.resolveWhisperModelPath()
     const binaryReady = fs.existsSync(exePath)
-    const modelReady = fs.existsSync(modelPath) && fs.statSync(modelPath).size > 200 * 1024 * 1024
-    const modelSizeMb = modelReady ? Math.round(fs.statSync(modelPath).size / 1048576) : 0
+    const modelReady = Boolean(resolved.modelPath)
+    const modelSizeMb = resolved.modelPath
+      ? Math.round(fs.statSync(resolved.modelPath).size / 1048576)
+      : 0
     const threads = Math.max(4, Math.min(16, this.configStore.getConfig().localLlm.threads || 8))
     return {
       binaryReady,
       modelReady,
-      modelName: WHISPER_MODEL_NAME,
+      modelName: resolved.fileName,
       modelSizeMb,
       threads
     }
@@ -319,7 +601,11 @@ export class VoiceService {
   ): Promise<string> {
     const whisperDir = this.resolveWhisperDir()
     const exePath = path.join(whisperDir, 'whisper-cli.exe')
-    const modelPath = path.join(whisperDir, 'models', WHISPER_MODEL_NAME)
+    const resolvedModel = this.resolveWhisperModelPath()
+    if (!resolvedModel.modelPath) {
+      throw new Error('No on-device Whisper model file is installed.')
+    }
+    const modelPath = resolvedModel.modelPath
 
     const id = randomUUID()
     const tempWav = path.join(os.tmpdir(), `wiggy-wsp-${id}.wav`)

@@ -15,6 +15,7 @@ import {
   Sun,
   Terminal,
   Users,
+  Wand2,
   Zap
 } from 'lucide-react'
 import { getAllCharacters } from '@shared/characters'
@@ -81,6 +82,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         shortcut: config.hotkeys.summonWidget,
         icon: <Sparkles className="h-4 w-4" />,
         run: () => window.jarvisAPI.widget.testDrop()
+      },
+      {
+        id: 'act-setup-wizard',
+        group: 'Quick Actions',
+        title: 'Run Interactive Setup Wizard (Whisper & Voices)',
+        subtitle: 'Choose Whisper model tier, test voices, and configure startup',
+        icon: <Wand2 className="h-4 w-4" />,
+        run: () => {
+          void window.jarvisAPI.setup.openWizard()
+        }
       },
       {
         id: 'act-theme',

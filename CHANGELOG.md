@@ -5,6 +5,12 @@ Use `npm.cmd run version:record -- --type auto --title "..." --items "feat: ...;
 
 ---
 
+## [x] v2.3.0 — 2026-12-27 · All-In-One Windows Setup Installer with Bundled Whisper, Model Tier Picker & Eye-Catchy Setup Studio
+- **feat:** Added NSIS Windows Setup installer (WiggyAssi-Setup-2.3.0.exe) bundling on-device Whisper runtime + ggml-large-v3-turbo-q5_0.bin (547 MB), Piper TTS, all 10 verified voices, and llama.cpp with custom obsidian Cyber-Crest artwork and Whisper tier selection page
+- **feat:** Added eye-catchy frameless React Setup Studio (#setup) with hardware scan, 4-tier Whisper model picker + live downloader, voice audition buttons, and launch summary
+- **feat:** Added dynamic multi-tier Whisper catalog (Base, Small, Large v3 Turbo Q5, Large v3 Full Q5) in VoiceService with installer-choice.json handoff and Command Palette re-launch
+- **fix:** Refined Setup Studio and 3-Zone Command Center responsive spacing so all cards fit cleanly without truncation at 1280px
+
 ## [x] v2.2.0 — 2026-12-27 · Redesigned Command Center, Instant Voice/Click Interruption & High-Quality English/Telugu Voices
 - **feat:** Redesigned Command Center into a 3-zone workspace with searchable session rail, 4-tile live telemetry strip, 6-card command deck, multi-line composer, per-message Read Aloud, and collapsible live Mission Controls inspector
 - **feat:** Bundled Public Domain HIGH-quality English Piper voices (en_GB-cori-high, en_US-ljspeech-high), added Preferred English Voice selector with English/Telugu/Hindi Test audition buttons, removed hardcoded Piper noise overrides to restore native VITS prosody, and upgraded Web Audio studio mastering (75 Hz high-pass, softer compressor, smoother Indic pacing)

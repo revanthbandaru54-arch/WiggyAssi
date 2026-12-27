@@ -11,6 +11,7 @@ export const WIDGET_HEIGHT = 560
 export class WindowManager {
   private widgetWin: BrowserWindow | null = null
   private dashboardWin: BrowserWindow | null = null
+  private setupWin: BrowserWindow | null = null
   private isQuitting = false
 
   private isPinned = false
@@ -57,7 +58,62 @@ export class WindowManager {
     const wins: BrowserWindow[] = []
     if (this.widgetWin && !this.widgetWin.isDestroyed()) wins.push(this.widgetWin)
     if (this.dashboardWin && !this.dashboardWin.isDestroyed()) wins.push(this.dashboardWin)
+    if (this.setupWin && !this.setupWin.isDestroyed()) wins.push(this.setupWin)
     return wins
+  }
+
+  public openSetupWindow(): void {
+    if (this.setupWin && !this.setupWin.isDestroyed()) {
+      this.setupWin.show()
+      this.setupWin.focus()
+      return
+    }
+    this.setupWin = new BrowserWindow({
+      width: 920,
+      height: 685,
+      resizable: false,
+      maximizable: false,
+      frame: false,
+      center: true,
+      show: false,
+      backgroundColor: '#07080F',
+      title: 'WiggyAssi Studio Setup',
+      icon: createJarvisIcon(),
+      webPreferences: {
+        preload: path.join(__dirname, '../preload/index.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true
+      }
+    })
+    this.setupWin.once('ready-to-show', () => {
+      this.setupWin?.show()
+      this.setupWin?.focus()
+    })
+    this.setupWin.on('closed', () => {
+      this.setupWin = null
+    })
+    this.loadRoute(this.setupWin, 'setup')
+  }
+
+  public closeSetupAndOpenDashboard(launchOverlay = false): void {
+    if (this.setupWin && !this.setupWin.isDestroyed()) {
+      this.setupWin.close()
+      this.setupWin = null
+    }
+    this.openDashboard('command')
+    if (launchOverlay) {
+      this.showWidget()
+    }
+  }
+
+  public controlSetupWindow(action: 'minimize' | 'close'): void {
+    if (!this.setupWin || this.setupWin.isDestroyed()) return
+    if (action === 'minimize') {
+      this.setupWin.minimize()
+    } else {
+      this.setupWin.close()
+    }
   }
 
   public getRuntimeState(): WidgetRuntimeState {
@@ -487,7 +543,7 @@ export class WindowManager {
     this.loadRoute(this.dashboardWin, 'dashboard')
   }
 
-  private loadRoute(win: BrowserWindow, hash: 'widget' | 'dashboard'): void {
+  private loadRoute(win: BrowserWindow, hash: 'widget' | 'dashboard' | 'setup'): void {
     if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
       win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}#${hash}`)
     } else {

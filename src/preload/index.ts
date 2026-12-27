@@ -13,6 +13,8 @@ import {
   StreamEvent,
   TtsSynthesizeOptions,
   VoiceTranscribeRequest,
+  WhisperDownloadProgress,
+  WhisperModelTierId,
   WidgetRuntimeState,
   WindowControlAction
 } from '@shared/types'
@@ -121,6 +123,24 @@ const api: JarvisAPI = {
       subscribe('local-ai:download-progress', cb),
     onStatusChange: (cb: (status: LocalAiStatus) => void) =>
       subscribe('local-ai:status-changed', cb)
+  },
+  whisper: {
+    listModels: () => ipcRenderer.invoke('whisper:list-models'),
+    selectModel: (modelId: WhisperModelTierId) =>
+      ipcRenderer.invoke('whisper:select-model', modelId),
+    downloadModel: (modelId: WhisperModelTierId) =>
+      ipcRenderer.invoke('whisper:download-model', modelId),
+    cancelDownload: (modelId: WhisperModelTierId) =>
+      ipcRenderer.invoke('whisper:cancel-download', modelId),
+    onDownloadProgress: (cb: (progress: WhisperDownloadProgress) => void) =>
+      subscribe('whisper:download-progress', cb)
+  },
+  setup: {
+    getState: () => ipcRenderer.invoke('setup:get-state'),
+    complete: (opts?: { launchOverlay?: boolean }) => ipcRenderer.invoke('setup:complete', opts),
+    openWizard: () => ipcRenderer.invoke('setup:open-wizard'),
+    windowControl: (action: 'minimize' | 'close') =>
+      ipcRenderer.send('setup:window-control', action)
   }
 }
 

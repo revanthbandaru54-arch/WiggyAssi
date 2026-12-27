@@ -1,0 +1,45 @@
+appId: com.wiggyassi.desktop
+productName: WiggyAssi
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+  - '!node_modules/**/*'
+extraResources:
+  - from: resources/whisper
+    to: resources/whisper
+    filter:
+      - whisper-cli.exe
+      - whisper.dll
+      - ggml*.dll
+      - SDL2.dll
+      - models/ggml-large-v3-turbo-q5_0.bin
+  - from: resources/piper
+    to: resources/piper
+  - from: resources/llama
+    to: resources/llama
+  - from: resources/voices
+    to: resources/voices
+asar: true
+compression: normal
+win:
+  target:
+    - nsis
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  runAfterFinish: true
+  differentialPackage: false
+  artifactName: WiggyAssi-Setup-${version}.exe
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/uninstallerSidebar.bmp
+  installerHeader: build/installerHeader.bmp
+  include: build/installer.nsh

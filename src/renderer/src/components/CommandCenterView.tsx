@@ -150,7 +150,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
   const [prompt, setPrompt] = useState('')
   const [sessionFilter, setSessionFilter] = useState('')
   const [inspectorOpen, setInspectorOpen] = useState(
-    () => (typeof window !== 'undefined' ? window.innerWidth >= 1180 : true)
+    () => (typeof window !== 'undefined' ? window.innerWidth >= 1420 : false)
   )
   const [includeClipboard, setIncludeClipboard] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -401,7 +401,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
   return (
     <div className="flex h-full overflow-hidden bg-[var(--app-bg)] text-[var(--app-text)]">
       {/* Zone 1: Searchable Session Rail */}
-      <aside className="hidden lg:flex w-60 shrink-0 flex-col border-r border-[var(--app-border)] bg-[var(--app-sidebar)]/55">
+      <aside className="hidden lg:flex w-52 shrink-0 flex-col border-r border-[var(--app-border)] bg-[var(--app-sidebar)]/55">
         <div className="flex h-12 items-center justify-between border-b border-[var(--app-border)] px-3.5">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--app-text-muted)]">
             Sessions ({sessionsState.sessions.length})
@@ -584,10 +584,10 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         <div ref={feedRef} className="flex-1 overflow-y-auto px-5 py-5">
           <div className="mx-auto max-w-4xl space-y-5">
             {messages.length === 0 ? (
-              <div className="space-y-5 pt-2">
+              <div className="space-y-4 pt-1">
                 {/* Command Hero Row */}
-                <div className="studio-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-                  <div className="flex items-center gap-3.5 min-w-0">
+                <div className="studio-card flex flex-wrap items-center justify-between gap-4 p-4">
+                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
                     <div
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-subtle)]"
                       style={{ color: activeChar.accentHex }}
@@ -608,7 +608,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                         {config.appearance.bargeInEnabled
                           ? 'Voice Barge-In Armed'
                           : 'Manual Interruption'}{' '}
-                        · Press <kbd className="studio-kbd">Ctrl+K</kbd> for quick actions
+                        · <kbd className="studio-kbd">Ctrl+K</kbd> quick actions
                       </p>
                     </div>
                   </div>
@@ -627,7 +627,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                       }}
                     >
                       {recording ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                      <span>{recording ? 'Stop Dictation' : 'Start Dictation (Ctrl+M)'}</span>
+                      <span>{recording ? 'Stop Dictation' : 'Dictate (Ctrl+M)'}</span>
                     </button>
                     <button
                       type="button"
@@ -728,21 +728,21 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                         type="button"
                         disabled={streaming && card.action !== 'voice'}
                         onClick={() => void handleDeckCard(card)}
-                        className="studio-card group flex items-start gap-3 p-3.5 text-left disabled:opacity-50"
+                        className="studio-card group flex flex-col justify-between gap-2.5 p-3.5 text-left disabled:opacity-50"
                       >
-                        <div className="mt-0.5 rounded-xl bg-[var(--app-accent-soft)] p-2 text-[var(--app-accent)] transition group-hover:scale-105">
-                          {card.icon}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate text-xs font-semibold text-[var(--app-text)]">
-                              {card.title}
-                            </span>
-                            <span className="shrink-0 rounded-md border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-[9px] text-[var(--app-text-muted)]">
-                              {card.tag}
-                            </span>
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <div className="rounded-xl bg-[var(--app-accent-soft)] p-2 text-[var(--app-accent)] transition group-hover:scale-105">
+                            {card.icon}
                           </div>
-                          <div className="mt-1 text-[11px] leading-snug text-[var(--app-text-secondary)]">
+                          <span className="shrink-0 rounded-md border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-[9px] text-[var(--app-text-muted)]">
+                            {card.tag}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[12.5px] font-semibold leading-snug text-[var(--app-text)]">
+                            {card.title}
+                          </div>
+                          <div className="mt-0.5 text-[11px] leading-snug text-[var(--app-text-secondary)]">
                             {card.subtitle}
                           </div>
                         </div>
@@ -977,7 +977,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
 
       {/* Zone 3: Collapsible Live Telemetry & Mission Controls Inspector */}
       {inspectorOpen && (
-        <aside className="flex w-72 shrink-0 flex-col border-l border-[var(--app-border)] bg-[var(--app-sidebar)]/55 overflow-y-auto p-3.5 space-y-3">
+        <aside className="flex w-64 shrink-0 flex-col border-l border-[var(--app-border)] bg-[var(--app-sidebar)]/55 overflow-y-auto p-3.5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--app-text-muted)]">
               Mission Controls
@@ -1112,7 +1112,11 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                           : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text)]'
                       }`}
                     >
-                      {preset === 1.12 ? '1.12×' : `${preset.toFixed(1)}×`}
+                      {preset === 1.12
+                        ? '1.12×'
+                        : preset === 1.25
+                          ? '1.25×'
+                          : `${preset.toFixed(1)}×`}
                     </button>
                   )
                 })}
