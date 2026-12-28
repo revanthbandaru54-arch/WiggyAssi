@@ -11,6 +11,7 @@ import {
   sanitizeTextForSpeech
 } from '../speechSpeaker'
 import { computeAdaptiveBargeInThreshold } from '../audioRecorder'
+import { computeDialArc } from '../../components/TelemetryControls'
 
 describe('sanitizeTextForSpeech', () => {
   it('replaces fenced code blocks and strips markdown formatting', () => {
@@ -114,5 +115,26 @@ describe('computeAdaptiveBargeInThreshold', () => {
     expect(computeAdaptiveBargeInThreshold(true, 0.01)).toBe(0.026)
     expect(computeAdaptiveBargeInThreshold(true, 0.025)).toBeCloseTo(0.03625, 5)
     expect(computeAdaptiveBargeInThreshold(true, 0.06)).toBe(0.05)
+  })
+})
+
+describe('computeDialArc', () => {
+  it('computes 270-degree open-bottom dial dash offsets with safe clamping', () => {
+    const r = 20
+    const zero = computeDialArc(0, 0, 100, r)
+    expect(zero.ratio).toBe(0)
+    expect(zero.dashOffset).toBeCloseTo(zero.arcLength, 5)
+
+    const half = computeDialArc(50, 0, 100, r)
+    expect(half.ratio).toBe(0.5)
+    expect(half.dashOffset).toBeCloseTo(half.arcLength * 0.5, 5)
+
+    const full = computeDialArc(150, 0, 100, r)
+    expect(full.ratio).toBe(1)
+    expect(full.dashOffset).toBeCloseTo(0, 5)
+
+    const under = computeDialArc(-25, 0, 100, r)
+    expect(under.ratio).toBe(0)
+    expect(under.dashOffset).toBeCloseTo(under.arcLength, 5)
   })
 })

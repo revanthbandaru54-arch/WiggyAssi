@@ -106,6 +106,7 @@ export const WHISPER_MODEL_CATALOG: WhisperModelCatalogItem[] = [
 ]
 
 export type DashboardTab =
+  | 'performance'
   | 'command'
   | 'models'
   | 'characters'

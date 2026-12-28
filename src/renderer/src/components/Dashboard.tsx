@@ -1,20 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  ArrowLeft,
+  ArrowRight,
   Cloud,
   Cpu,
-  History,
-  KeyRound,
   Languages,
   Moon,
   Search,
-  SlidersHorizontal,
   Sparkles,
   Sun,
-  Terminal,
-  Users,
+  Wand2,
   Zap
 } from 'lucide-react'
-import { getAllCharacters, resolveCharacter } from '@shared/characters'
 import {
   AiRoutingMode,
   DashboardTab,
@@ -31,14 +28,49 @@ import { CommandCenterView } from './CommandCenterView'
 import { CommandPalette } from './CommandPalette'
 import { HistoryView } from './HistoryView'
 import { LocalModelsView } from './LocalModelsView'
+import { PerformanceView } from './PerformanceView'
 import { SettingsView } from './SettingsView'
-import { StatusOrb } from './StatusOrb'
 
 const LANG_ORDER: LanguageMode[] = ['auto', 'te', 'hi', 'en']
 const MODE_ORDER: AiRoutingMode[] = ['hybrid', 'local', 'cloud']
 
+type PrimaryGroup = 'performance' | 'command' | 'models' | 'characters' | 'settings'
+
+function groupForTab(tab: DashboardTab): PrimaryGroup {
+  if (tab === 'performance' || tab === 'history') return 'performance'
+  if (tab === 'command') return 'command'
+  if (tab === 'models') return 'models'
+  if (tab === 'characters') return 'characters'
+  return 'settings'
+}
+
 export const Dashboard: React.FC = () => {
-  const [tab, setTab] = useState<DashboardTab>('command')
+  const [navHistory, setNavHistory] = useState<DashboardTab[]>(['performance'])
+  const [navIndex, setNavIndex] = useState(0)
+  const tab = navHistory[navIndex] ?? 'performance'
+
+  const navigateTo = useCallback(
+    (nextTab: DashboardTab) => {
+      setNavHistory((prev) => {
+        const current = prev[navIndex]
+        if (current === nextTab) return prev
+        const sliced = prev.slice(0, navIndex + 1)
+        const updated = [...sliced, nextTab].slice(-20)
+        setNavIndex(updated.length - 1)
+        return updated
+      })
+    },
+    [navIndex]
+  )
+
+  const goBack = (): void => {
+    setNavIndex((i) => Math.max(0, i - 1))
+  }
+
+  const goForward = (): void => {
+    setNavIndex((i) => Math.min(navHistory.length - 1, i + 1))
+  }
+
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [config, setConfig] = useState<PublicConfig | null>(null)
   const [localStatus, setLocalStatus] = useState<LocalAiStatus | null>(null)
@@ -77,11 +109,12 @@ export const Dashboard: React.FC = () => {
     const unsubSessions = window.jarvisAPI.sessions.onUpdated((sess) => setSessionsState(sess))
     const unsubWidget = window.jarvisAPI.widget.onStateChange((state) => setWidgetState(state))
     const unsubLocal = window.jarvisAPI.localAi.onStatusChange((loc) => setLocalStatus(loc))
-    const unsubNav = window.jarvisAPI.dashboard.onNavigate((nextTab) => setTab(nextTab))
+    const unsubNav = window.jarvisAPI.dashboard.onNavigate((nextTab) => navigateTo(nextTab))
 
+    // 1.5s live tick so Adrenalin radial dials and area sparklines stay fluid
     const timer = window.setInterval(() => {
       void window.jarvisAPI.telemetry.getSnapshot().then(setTelemetry)
-    }, 2500)
+    }, 1500)
 
     return () => {
       unsubConfig()
@@ -91,7 +124,7 @@ export const Dashboard: React.FC = () => {
       unsubNav()
       window.clearInterval(timer)
     }
-  }, [])
+  }, [navigateTo])
 
   const activeTheme = config?.appearance.themeMode ?? 'dark'
 
@@ -100,7 +133,9 @@ export const Dashboard: React.FC = () => {
     document.documentElement.classList.toggle('dark', activeTheme === 'dark')
   }, [activeTheme])
 
-  const updateConfig = async (patch: Parameters<typeof window.jarvisAPI.config.update>[0]): Promise<void> => {
+  const updateConfig = async (
+    patch: Parameters<typeof window.jarvisAPI.config.update>[0]
+  ): Promise<void> => {
     const res = await window.jarvisAPI.config.update(patch)
     setConfig(res.config)
   }
@@ -121,18 +156,19 @@ export const Dashboard: React.FC = () => {
   const handleNewSession = async (): Promise<void> => {
     const next = await window.jarvisAPI.sessions.create('dashboard')
     setSessionsState(next)
-    setTab('command')
+    navigateTo('command')
   }
 
   const handleOpenSession = async (sessionId: string): Promise<void> => {
     const next = await window.jarvisAPI.sessions.setActive(sessionId)
     setSessionsState(next)
-    setTab('command')
+    navigateTo('command')
   }
 
   // Global Windows Studio Keyboard Shortcuts
   useEffect(() => {
     const tabByKey: Record<string, DashboardTab> = {
+      '0': 'performance',
       '1': 'command',
       '2': 'models',
       '3': 'characters',
@@ -158,12 +194,12 @@ export const Dashboard: React.FC = () => {
       }
       if (key === ',' && !e.shiftKey) {
         e.preventDefault()
-        setTab('settings')
+        navigateTo('settings')
         return
       }
       if (!e.shiftKey && tabByKey[e.key]) {
         e.preventDefault()
-        setTab(tabByKey[e.key])
+        navigateTo(tabByKey[e.key])
         return
       }
       if (e.shiftKey && key === 't') {
@@ -173,7 +209,8 @@ export const Dashboard: React.FC = () => {
       }
       if (e.shiftKey && key === 'l' && config) {
         e.preventDefault()
-        const next = LANG_ORDER[(LANG_ORDER.indexOf(config.appearance.languageMode) + 1) % LANG_ORDER.length]
+        const next =
+          LANG_ORDER[(LANG_ORDER.indexOf(config.appearance.languageMode) + 1) % LANG_ORDER.length]
         void handleSetLanguageMode(next)
         return
       }
@@ -201,25 +238,13 @@ export const Dashboard: React.FC = () => {
     )
   }
 
-  const allCharacters = getAllCharacters(config.appearance.customCharacters)
-  const activeCharacter = resolveCharacter(
-    config.appearance.activeCharacter,
-    config.appearance.customCharacters,
-    config.appearance.characterVoiceOverrides
-  )
-
-  const navItems: Array<{
-    id: DashboardTab
-    label: string
-    shortcut: string
-    icon: React.ReactNode
-  }> = [
-    { id: 'command', label: 'Command Center', shortcut: 'Ctrl+1', icon: <Terminal className="h-4 w-4" /> },
-    { id: 'models', label: 'Local AI & Models', shortcut: 'Ctrl+2', icon: <Cpu className="h-4 w-4" /> },
-    { id: 'characters', label: 'Characters & Voices', shortcut: 'Ctrl+3', icon: <Users className="h-4 w-4" /> },
-    { id: 'settings', label: 'Providers & Keys', shortcut: 'Ctrl+4', icon: <KeyRound className="h-4 w-4" /> },
-    { id: 'history', label: 'History', shortcut: 'Ctrl+5', icon: <History className="h-4 w-4" /> },
-    { id: 'appearance', label: 'Hotkeys & Layout', shortcut: 'Ctrl+6', icon: <SlidersHorizontal className="h-4 w-4" /> }
+  const activeGroup = groupForTab(tab)
+  const primaryTabs: Array<{ id: PrimaryGroup; label: string; target: DashboardTab }> = [
+    { id: 'performance', label: 'Performance', target: 'performance' },
+    { id: 'command', label: 'Command Center', target: 'command' },
+    { id: 'models', label: 'Local AI', target: 'models' },
+    { id: 'characters', label: 'Characters', target: 'characters' },
+    { id: 'settings', label: 'Settings', target: 'settings' }
   ]
 
   const modeOptions: Array<{ id: AiRoutingMode; label: string; icon: React.ReactNode }> = [
@@ -230,100 +255,98 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="flex h-full flex-col bg-[var(--app-bg)] text-[var(--app-text)]">
-      {/* Unified Studio Top Bar (Raycast x Linear x Ollama) */}
-      <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[var(--app-border)] bg-[var(--app-sidebar)] px-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)]">
-            <svg viewBox="0 0 32 32" className="h-4 w-4" aria-hidden="true">
+      {/* Row 1: Primary AMD-Adrenalin Horizontal Navigation Bar */}
+      <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-[var(--app-border)] bg-[var(--app-sidebar)] px-4">
+        <div className="flex h-full items-center gap-3 min-w-0">
+          {/* Crimson WiggyAssi Brand Tile */}
+          <button
+            type="button"
+            onClick={() => navigateTo('performance')}
+            title="WiggyAssi Studio"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#E11D48] text-white shadow-sm transition hover:brightness-110"
+          >
+            <svg viewBox="0 0 32 32" className="h-4.5 w-4.5" aria-hidden="true">
               <path
-                d="M7 11L11.5 22L16 14.5L20.5 22L25 11"
+                d="M6.5 10.5L11.2 22L16 14L20.8 22L25.5 10.5"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.4"
+                strokeWidth="2.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
-          </div>
-          <span className="text-sm font-semibold tracking-tight text-[var(--app-text)]">
-            WiggyAssi
-          </span>
+          </button>
 
-          {/* Hybrid / Local / Cloud Segmented Switcher */}
-          <div className="hidden sm:inline-flex items-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5">
-            {modeOptions.map((opt) => {
-              const active = config.aiRoutingMode === opt.id
+          {/* Back / Forward Navigation Arrows */}
+          <div className="hidden sm:flex items-center gap-0.5 text-[var(--app-text-muted)]">
+            <button
+              type="button"
+              onClick={goBack}
+              disabled={navIndex <= 0}
+              title="Back"
+              className="rounded p-1 transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)] disabled:opacity-30"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={goForward}
+              disabled={navIndex >= navHistory.length - 1}
+              title="Forward"
+              className="rounded p-1 transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)] disabled:opacity-30"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* Primary Horizontal Tabs with Crimson Underline */}
+          <nav className="flex h-full items-center gap-1 overflow-x-auto">
+            {primaryTabs.map((item) => {
+              const active = activeGroup === item.id
               return (
                 <button
-                  key={opt.id}
+                  key={item.id}
                   type="button"
-                  onClick={() => void handleSetRoutingMode(opt.id)}
-                  title={`${opt.label} Routing Mode (Ctrl+Shift+M)`}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition ${
+                  onClick={() => navigateTo(item.target)}
+                  className={`relative flex h-full shrink-0 items-center px-3 text-[13px] font-medium transition whitespace-nowrap border-b-2 ${
                     active
-                      ? 'bg-[var(--app-primary-bg)] text-[var(--app-primary-fg)]'
-                      : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text)]'
+                      ? 'border-[#E11D48] text-[var(--app-text)]'
+                      : 'border-transparent text-[var(--app-text-secondary)] hover:text-[var(--app-text)]'
                   }`}
                 >
-                  {opt.icon}
-                  <span>{opt.label}</span>
+                  {item.label}
                 </button>
               )
             })}
-          </div>
-
-          {/* Language Selector Pill */}
-          <div className="hidden md:flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1">
-            <Languages className="h-3.5 w-3.5 text-[var(--app-text-secondary)]" />
-            <select
-              value={config.appearance.languageMode}
-              onChange={(e) => void handleSetLanguageMode(e.target.value as LanguageMode)}
-              title="Response & STT Language (Ctrl+Shift+L)"
-              className="bg-transparent text-xs font-medium text-[var(--app-text)] outline-none cursor-pointer"
-            >
-              <option value="auto">Auto</option>
-              <option value="te">తెలుగు</option>
-              <option value="hi">हिन्दी</option>
-              <option value="en">English</option>
-            </select>
-          </div>
+          </nav>
         </div>
 
+        {/* Right Global Search & Utility Controls */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Ctrl+K Command Palette Trigger */}
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
             title="Command Palette (Ctrl+K)"
-            className="inline-flex items-center gap-2 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5 text-xs text-[var(--app-text-secondary)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
+            className="hidden md:flex w-44 items-center justify-between gap-2 rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-2.5 py-1 text-[11px] text-[var(--app-text-muted)] transition hover:border-[#E11D48]/60 hover:text-[var(--app-text)]"
           >
+            <span>Search</span>
             <Search className="h-3.5 w-3.5" />
-            <span className="hidden lg:inline">Commands</span>
-            <kbd className="studio-kbd">Ctrl+K</kbd>
           </button>
 
-          <div className="hidden xl:flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1">
-            <Users className="h-3.5 w-3.5 text-[var(--app-text-secondary)]" />
-            <select
-              value={activeCharacter.id}
-              onChange={(e) =>
-                void updateConfig({ appearance: { activeCharacter: e.target.value } })
-              }
-              className="bg-transparent text-xs font-medium text-[var(--app-text)] outline-none cursor-pointer"
-            >
-              {allCharacters.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <button
+            type="button"
+            onClick={() => void window.jarvisAPI.setup.openWizard()}
+            title="Open Interactive Setup Studio"
+            className="inline-flex items-center justify-center rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 text-[var(--app-text-secondary)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
+          >
+            <Wand2 className="h-3.5 w-3.5" />
+          </button>
 
           <button
             type="button"
             onClick={() => void handleToggleTheme()}
             title="Toggle Light / Dark Theme (Ctrl+Shift+T)"
-            className="inline-flex items-center justify-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 text-[var(--app-text)] transition hover:bg-[var(--app-surface-hover)]"
+            className="inline-flex items-center justify-center rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 text-[var(--app-text-secondary)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
           >
             {activeTheme === 'dark' ? (
               <Sun className="h-3.5 w-3.5" />
@@ -335,11 +358,7 @@ export const Dashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => window.jarvisAPI.widget.testDrop()}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition"
-            style={{
-              backgroundColor: 'var(--app-primary-bg)',
-              color: 'var(--app-primary-fg)'
-            }}
+            className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#E11D48] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:brightness-110"
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span>Overlay</span>
@@ -347,121 +366,219 @@ export const Dashboard: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Split: Slim Studio Sidebar + Active View */}
-      <div className="flex flex-1 overflow-hidden">
-        <aside className="flex w-52 shrink-0 flex-col justify-between border-r border-[var(--app-border)] bg-[var(--app-sidebar)] p-2.5">
-          <nav className="space-y-0.5">
-            {navItems.map((item) => {
-              const active = tab === item.id
+      {/* Row 2: Contextual Sub-Navigation Bar + Live Status Pills */}
+      <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[var(--app-border)] bg-[var(--app-bg)] px-4">
+        <div className="flex h-full items-center gap-4 overflow-x-auto">
+          {activeGroup === 'performance' && (
+            <>
+              <button
+                type="button"
+                onClick={() => navigateTo('performance')}
+                className={`flex h-full items-center border-b-2 text-[12px] font-medium transition ${
+                  tab === 'performance'
+                    ? 'border-[#E11D48] text-[var(--app-text)]'
+                    : 'border-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
+                }`}
+              >
+                Metrics
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('command')}
+                className="flex h-full items-center border-b-2 border-transparent text-[12px] font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
+              >
+                Command Chat
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('history')}
+                className={`flex h-full items-center border-b-2 text-[12px] font-medium transition ${
+                  tab === 'history'
+                    ? 'border-[#E11D48] text-[var(--app-text)]'
+                    : 'border-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
+                }`}
+              >
+                History
+              </button>
+            </>
+          )}
+
+          {activeGroup === 'command' && (
+            <>
+              <button
+                type="button"
+                onClick={() => navigateTo('command')}
+                className="flex h-full items-center border-b-2 border-[#E11D48] text-[12px] font-medium text-[var(--app-text)]"
+              >
+                Command Chat
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('performance')}
+                className="flex h-full items-center border-b-2 border-transparent text-[12px] font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
+              >
+                Metrics &amp; Dials
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('history')}
+                className="flex h-full items-center border-b-2 border-transparent text-[12px] font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
+              >
+                History
+              </button>
+            </>
+          )}
+
+          {activeGroup === 'models' && (
+            <span className="flex h-full items-center border-b-2 border-[#E11D48] text-[12px] font-medium text-[var(--app-text)]">
+              Local AI &amp; Whisper Models
+            </span>
+          )}
+
+          {activeGroup === 'characters' && (
+            <span className="flex h-full items-center border-b-2 border-[#E11D48] text-[12px] font-medium text-[var(--app-text)]">
+              3D Companions &amp; Neural Voices
+            </span>
+          )}
+
+          {activeGroup === 'settings' && (
+            <>
+              <button
+                type="button"
+                onClick={() => navigateTo('settings')}
+                className={`flex h-full items-center border-b-2 text-[12px] font-medium transition ${
+                  tab === 'settings'
+                    ? 'border-[#E11D48] text-[var(--app-text)]'
+                    : 'border-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
+                }`}
+              >
+                Providers &amp; Keys
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('appearance')}
+                className={`flex h-full items-center border-b-2 text-[12px] font-medium transition ${
+                  tab === 'appearance'
+                    ? 'border-[#E11D48] text-[var(--app-text)]'
+                    : 'border-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
+                }`}
+              >
+                Hotkeys &amp; Layout
+              </button>
+              <button
+                type="button"
+                onClick={() => void window.jarvisAPI.setup.openWizard()}
+                className="flex h-full items-center border-b-2 border-transparent text-[12px] font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
+              >
+                Setup Wizard
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Right Live Mode & Runtime Indicators */}
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="hidden sm:inline-flex items-center rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5">
+            {modeOptions.map((opt) => {
+              const active = config.aiRoutingMode === opt.id
               return (
                 <button
-                  key={item.id}
+                  key={opt.id}
                   type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`group flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                  onClick={() => void handleSetRoutingMode(opt.id)}
+                  title={`${opt.label} Routing Mode (Ctrl+Shift+M)`}
+                  className={`inline-flex items-center gap-1 rounded-[3px] px-2 py-0.5 text-[10.5px] font-medium transition ${
                     active
-                      ? 'border border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] shadow-sm'
-                      : 'border border-transparent text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]'
+                      ? 'bg-[#E11D48] text-white'
+                      : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text)]'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <span className={active ? 'text-[var(--app-accent)]' : 'text-[var(--app-text-muted)]'}>
-                      {item.icon}
-                    </span>
-                    <span>{item.label}</span>
-                  </span>
-                  <span className="hidden font-mono text-[9px] text-[var(--app-text-muted)] group-hover:inline">
-                    {item.shortcut}
-                  </span>
+                  {opt.icon}
+                  <span>{opt.label}</span>
                 </button>
               )
             })}
-          </nav>
-
-          {/* Compact Live Runtime Status Card */}
-          <div className="space-y-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-3 text-[11px] text-[var(--app-text-secondary)]">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5">
-                <StatusOrb status={telemetry?.status ?? 'ready'} size="sm" />
-                <span>Assistant</span>
-              </span>
-              <span className="font-mono text-[10px] capitalize text-[var(--app-text)]">
-                {telemetry?.status ?? 'ready'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>Whisper STT</span>
-              <span
-                className={`font-mono text-[10px] ${
-                  localStatus?.whisper.modelReady ? 'text-emerald-400' : 'text-[var(--app-text-muted)]'
-                }`}
-              >
-                {localStatus?.whisper.modelReady ? 'On-Device' : 'Cloud'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>Local LLM</span>
-              <span
-                className={`font-mono text-[10px] ${
-                  localStatus?.serverRunning || localStatus?.ollamaReachable
-                    ? 'text-emerald-400'
-                    : 'text-[var(--app-text-muted)]'
-                }`}
-              >
-                {localStatus?.serverRunning
-                  ? 'Running'
-                  : localStatus?.ollamaReachable
-                    ? 'Ollama'
-                    : 'Standby'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between border-t border-[var(--app-border)] pt-1.5">
-              <span>Summon</span>
-              <kbd className="studio-kbd">{config.hotkeys.summonWidget}</kbd>
-            </div>
           </div>
-        </aside>
 
-        <main className="flex-1 overflow-hidden bg-[var(--app-bg)]">
-          {tab === 'command' && (
-            <CommandCenterView
-              config={config}
-              session={activeSession}
-              sessionsState={sessionsState}
-              telemetry={telemetry}
-              localStatus={localStatus}
-              streaming={widgetState.streaming}
-              onSelectSession={(id) => void handleOpenSession(id)}
-              onConfigUpdated={setConfig}
-              onOpenSettings={() => setTab('settings')}
-              onOpenModels={() => setTab('models')}
-              onOpenAppearance={() => setTab('appearance')}
+          <div className="hidden md:flex items-center gap-1 rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-0.5">
+            <Languages className="h-3 w-3 text-[var(--app-text-muted)]" />
+            <select
+              value={config.appearance.languageMode}
+              onChange={(e) => void handleSetLanguageMode(e.target.value as LanguageMode)}
+              title="Response & STT Language (Ctrl+Shift+L)"
+              className="bg-transparent text-[11px] font-medium text-[var(--app-text)] outline-none cursor-pointer"
+            >
+              <option value="auto">Auto</option>
+              <option value="te">తెలుగు</option>
+              <option value="hi">हिन्दी</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+
+          <span className="hidden lg:inline-flex items-center gap-1.5 font-mono text-[10px] text-[var(--app-text-muted)]">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                localStatus?.whisper.modelReady ? 'bg-emerald-400' : 'bg-amber-400'
+              }`}
             />
-          )}
-          {tab === 'models' && <LocalModelsView config={config} onSaved={setConfig} />}
-          {tab === 'characters' && <CharactersView config={config} onSaved={setConfig} />}
-          {tab === 'settings' && <SettingsView config={config} onSaved={setConfig} />}
-          {tab === 'history' && (
-            <HistoryView
-              sessionsState={sessionsState}
-              onOpenSession={(id) => void handleOpenSession(id)}
-            />
-          )}
-          {tab === 'appearance' && (
-            <AppearanceView
-              config={config}
-              widgetState={widgetState}
-              onSaved={setConfig}
-            />
-          )}
-        </main>
+            {localStatus?.whisper.modelReady ? 'Whisper Ready' : 'Whisper Online'}
+          </span>
+
+          <kbd className="hidden xl:inline-flex studio-kbd">{config.hotkeys.summonWidget}</kbd>
+        </div>
       </div>
+
+      {/* Main Content Stage */}
+      <main className="flex-1 overflow-hidden bg-[var(--app-bg)]">
+        {tab === 'performance' && (
+          <PerformanceView
+            config={config}
+            telemetry={telemetry}
+            localStatus={localStatus}
+            widgetState={widgetState}
+            onConfigUpdated={setConfig}
+            onOpenCommandChat={() => navigateTo('command')}
+            onOpenSetup={() => void window.jarvisAPI.setup.openWizard()}
+          />
+        )}
+        {tab === 'command' && (
+          <CommandCenterView
+            config={config}
+            session={activeSession}
+            sessionsState={sessionsState}
+            telemetry={telemetry}
+            localStatus={localStatus}
+            streaming={widgetState.streaming}
+            onSelectSession={(id) => void handleOpenSession(id)}
+            onConfigUpdated={setConfig}
+            onOpenSettings={() => navigateTo('settings')}
+            onOpenModels={() => navigateTo('models')}
+            onOpenAppearance={() => navigateTo('appearance')}
+          />
+        )}
+        {tab === 'models' && <LocalModelsView config={config} onSaved={setConfig} />}
+        {tab === 'characters' && <CharactersView config={config} onSaved={setConfig} />}
+        {tab === 'settings' && <SettingsView config={config} onSaved={setConfig} />}
+        {tab === 'history' && (
+          <HistoryView
+            sessionsState={sessionsState}
+            onOpenSession={(id) => void handleOpenSession(id)}
+          />
+        )}
+        {tab === 'appearance' && (
+          <AppearanceView
+            config={config}
+            widgetState={widgetState}
+            onSaved={setConfig}
+          />
+        )}
+      </main>
 
       <CommandPalette
         open={paletteOpen}
         config={config}
         onClose={() => setPaletteOpen(false)}
-        onNavigate={setTab}
+        onNavigate={navigateTo}
         onNewSession={() => void handleNewSession()}
         onSetRoutingMode={(m) => void handleSetRoutingMode(m)}
         onSetLanguageMode={(l) => void handleSetLanguageMode(l)}

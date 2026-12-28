@@ -14,3 +14,4 @@ win:
   signAndEditExecutable: false
 portable:
   artifactName: WiggyAssi.exe
+  unpackDirName: true

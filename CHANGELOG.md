@@ -5,6 +5,13 @@ Use `npm.cmd run version:record -- --type auto --title "..." --items "feat: ...;
 
 ---
 
+## [x] v2.4.0 — 2026-12-28 · AMD-Adrenalin-Inspired Dynamic Telemetry Dashboard (Dials, Live Graphs & Sliders) & Portable Launch Fix
+- **feat:** Redesigned Dashboard with two-tier horizontal navigation, obsidian-plum Adrenalin theme, 3-column Performance & Metrics view with dynamic 270-degree radial dials, rolling 36-sample SVG area sparklines, Quick Command card, and docked Tuning/Overlay panel featuring live crimson sliders and numeric inputs
+- **fix:** Includes verified portable.unpackDirName=true fix eliminating ffmpeg.dll missing errors on concurrent/repeated launches
+
+## [x] v2.3.2 — 2026-12-28 · Fix Portable ffmpeg.dll Missing Error on Repeated/Concurrent Launch
+- **fix:** Enabled portable.unpackDirName=true in electron-builder.yml so each launch of WiggyAssi.exe unpacks into its own isolated temp directory instead of sharing a fixed KSUID folder where a second launch could delete ffmpeg.dll via RMDir /r
+
 ## [x] v2.3.1 — 2026-12-27 · Online Whisper Download in Setup Installer (Zero Bundled Whisper Files)
 - **feat:** Removed all Whisper binaries and models from WiggyAssi-Setup installer (~560 MB smaller) so Whisper runtime and the selected model tier download directly from the internet inside Setup Studio
 - **feat:** Added automatic whisper.cpp Windows x64 runtime download and extraction in VoiceService into userData/whisper-runtime alongside multi-tier model downloads

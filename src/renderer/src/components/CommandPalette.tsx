@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Activity,
   Cloud,
   Cpu,
   History,
@@ -116,6 +117,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: 'Auto-reopen mic & allow mid-speech barge-in',
         icon: <Radio className="h-4 w-4" />,
         run: onToggleContinuous
+      },
+      {
+        id: 'nav-performance',
+        group: 'Navigation',
+        title: 'Performance & Telemetry Metrics',
+        subtitle: 'Live dials, sparklines & dynamic overlay/tuning sliders',
+        shortcut: 'Ctrl+0',
+        icon: <Activity className="h-4 w-4" />,
+        run: () => onNavigate('performance')
       },
       {
         id: 'nav-command',
