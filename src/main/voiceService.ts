@@ -20,6 +20,7 @@ import {
 } from '@shared/types'
 import { ConfigStore, getEffectiveModel } from './configStore'
 import { normalizeOpenAIBaseUrl } from './providers/streamUtils'
+import { parseGeminiRetryDelayMs, RateLimitTracker } from './rateLimitTracker'
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta'
 const MIN_WHISPER_MODEL_BYTES = 50 * 1024 * 1024
@@ -48,8 +49,13 @@ export class VoiceService {
   private activePartialController: AbortController | null = null
   private activeWhisperChild: ChildProcess | null = null
   private downloadControllers = new Map<string, AbortController>()
+  private rateLimitTracker?: RateLimitTracker
 
   constructor(private readonly configStore: ConfigStore) {}
+
+  public setRateLimitTracker(tracker: RateLimitTracker): void {
+    this.rateLimitTracker = tracker
+  }
 
   public getUserWhisperRuntimeDir(): string {
     return path.join(app.getPath('userData'), 'whisper-runtime')
@@ -901,12 +907,31 @@ export class VoiceService {
 
     if (!response.ok) {
       const errText = await response.text().catch(() => '')
+      this.rateLimitTracker?.recordEvent({
+        lane: 'voice',
+        provider: 'gemini',
+        apiKey,
+        model: modelId,
+        status: response.status,
+        headers: response.headers,
+        retryAfterMs: parseGeminiRetryDelayMs(errText)
+      })
       throw new Error(`Gemini audio error (${response.status}): ${errText}`)
     }
 
     const data = (await response.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
+      usageMetadata?: { totalTokenCount?: number }
     }
+    this.rateLimitTracker?.recordEvent({
+      lane: 'voice',
+      provider: 'gemini',
+      apiKey,
+      model: modelId,
+      status: response.status,
+      headers: response.headers,
+      tokens: data.usageMetadata?.totalTokenCount ?? 0
+    })
     const text = (data.candidates?.[0]?.content?.parts ?? [])
       .map((p) => p.text ?? '')
       .join(' ')
@@ -949,6 +974,15 @@ export class VoiceService {
       headers,
       body: form,
       signal
+    })
+
+    this.rateLimitTracker?.recordEvent({
+      lane: 'voice',
+      provider: 'custom',
+      apiKey,
+      model: 'whisper-1',
+      status: response.status,
+      headers: response.headers
     })
 
     if (!response.ok) {

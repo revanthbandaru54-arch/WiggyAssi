@@ -1,4 +1,5 @@
 import { GEMINI_PRESET_MODELS, ProviderTestResult } from '@shared/types'
+import { parseGeminiRetryDelayMs, RateLimitTracker } from '../rateLimitTracker'
 import { parseSSEStream } from './streamUtils'
 import { AssistantProvider, ProviderMessage } from './types'
 
@@ -9,7 +10,8 @@ export class GeminiProvider implements AssistantProvider {
 
   constructor(
     private readonly apiKey: string,
-    private readonly model: string
+    private readonly model: string,
+    private readonly rateLimitTracker?: RateLimitTracker
   ) {}
 
   public async sendMessage(
@@ -60,6 +62,15 @@ export class GeminiProvider implements AssistantProvider {
 
     if (!response.ok) {
       const errBody = await response.text().catch(() => '')
+      this.rateLimitTracker?.recordEvent({
+        lane: 'chat',
+        provider: 'gemini',
+        apiKey: key,
+        model: modelId,
+        status: response.status,
+        headers: response.headers,
+        retryAfterMs: parseGeminiRetryDelayMs(errBody)
+      })
       throw new Error(formatGeminiHttpError(response.status, errBody, modelId))
     }
 
@@ -68,6 +79,7 @@ export class GeminiProvider implements AssistantProvider {
     }
 
     let fullText = ''
+    let totalTokens = 0
     const reader = response.body.getReader()
     await parseSSEStream(
       reader,
@@ -77,10 +89,14 @@ export class GeminiProvider implements AssistantProvider {
             candidates?: Array<{
               content?: { parts?: Array<{ text?: string }> }
             }>
+            usageMetadata?: { totalTokenCount?: number }
             error?: { message?: string }
           }
           if (parsed.error?.message) {
             throw new Error(parsed.error.message)
+          }
+          if (typeof parsed.usageMetadata?.totalTokenCount === 'number') {
+            totalTokens = Math.max(totalTokens, parsed.usageMetadata.totalTokenCount)
           }
           const parts = parsed.candidates?.[0]?.content?.parts ?? []
           for (const part of parts) {
@@ -96,6 +112,16 @@ export class GeminiProvider implements AssistantProvider {
       },
       signal
     )
+
+    this.rateLimitTracker?.recordEvent({
+      lane: 'chat',
+      provider: 'gemini',
+      apiKey: key,
+      model: modelId,
+      status: response.status,
+      headers: response.headers,
+      tokens: totalTokens
+    })
 
     return {
       fullText,

@@ -320,9 +320,8 @@ export const BUILT_IN_CHARACTERS: CharacterDefinition[] = [
     dspPreset: 'youthful',
     placeholder: 'Ask Spidey…',
     personaPrompt:
-      'Channel an acrobatic, quick-witted web-slinging hero hanging upside-down from a ceiling web-line: playful, energetic, concise, and technically sharp.',
-    sampleLine:
-      'Dropping in upside-down! Great view from up here—what are we swinging through today?',
+      'Respond naturally like a helpful, friendly, direct desktop AI assistant: clear, concise, calm, and technically accurate without theatrical roleplay or exaggerated catchphrases.',
+    sampleLine: 'Hey, I am ready whenever you are—how can I help today?',
     builtIn: true
   },
   {

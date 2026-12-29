@@ -191,11 +191,44 @@ export interface AppearanceConfig {
   characterVoiceOverrides: Record<string, CharacterVoiceOverride>
 }
 
+export type RateLimitTierId = 'gemini-free' | 'gemini-tier1' | 'custom'
+
+export interface RateLimitLaneSnapshot {
+  mode: 'api' | 'local' | 'unconfigured'
+  rpmUsed: number
+  rpmLimit: number | null
+  rpdUsed: number
+  rpdLimit: number | null
+  tpmUsed: number
+  tpmLimit: number | null
+  tokensToday: number
+  serverRemainingRequests: number | null
+  serverRemainingTokens: number | null
+  cooldownUntilMs: number | null
+  lastStatus: number | null
+  limitSource: 'headers' | 'preset' | 'local'
+}
+
+export interface RateLimitSnapshot {
+  provider: ProviderType
+  model: string
+  keyPreview: string
+  keyFingerprint: string
+  tier: RateLimitTierId
+  sharedQuotaPool: boolean
+  chat: RateLimitLaneSnapshot
+  voice: RateLimitLaneSnapshot
+  combinedRpmUsed: number
+  combinedRpdUsed: number
+  sourceNote: string
+}
+
 export interface AppConfig {
   configVersion?: number
   setupCompleted?: boolean
   activeProvider: ProviderType
   aiRoutingMode: AiRoutingMode
+  rateLimitTier?: RateLimitTierId
   localLlm: LocalLlmConfig
   systemPrompt: string
   gemini: GeminiConfig
@@ -225,6 +258,7 @@ export interface PublicConfig {
   setupCompleted?: boolean
   activeProvider: ProviderType
   aiRoutingMode: AiRoutingMode
+  rateLimitTier?: RateLimitTierId
   localLlm: LocalLlmConfig
   systemPrompt: string
   encryptionAvailable: boolean
@@ -239,6 +273,7 @@ export interface ConfigUpdatePatch {
   setupCompleted?: boolean
   activeProvider?: ProviderType
   aiRoutingMode?: AiRoutingMode
+  rateLimitTier?: RateLimitTierId
   localLlm?: Partial<LocalLlmConfig>
   systemPrompt?: string
   gemini?: Partial<GeminiConfig>
@@ -293,6 +328,7 @@ export interface TelemetrySnapshot {
   memTotalGb: number
   memPercent: number
   encryptionAvailable: boolean
+  rateLimits?: RateLimitSnapshot
 }
 
 export interface ProviderTestResult {

@@ -20,6 +20,7 @@ import { ConfigStore, getEffectiveModel } from './configStore'
 import { LocalLlmManager } from './localLlmManager'
 import { ProviderManager } from './providers/providerManager'
 import { ProviderMessage } from './providers/types'
+import { RateLimitTracker } from './rateLimitTracker'
 import { SessionStore } from './sessionStore'
 import { TelemetryService } from './telemetryService'
 import { TrayManager } from './trayManager'
@@ -91,16 +92,21 @@ if (!singleInstance) {
   app.whenReady().then(() => {
     const configStore = new ConfigStore()
     const sessionStore = new SessionStore()
+    const rateLimitTracker = new RateLimitTracker()
     const voiceService = new VoiceService(configStore)
+    voiceService.setRateLimitTracker(rateLimitTracker)
     localLlmManager = new LocalLlmManager(configStore)
     const providerManager = new ProviderManager(configStore)
     providerManager.setLocalLlmManager(localLlmManager)
+    providerManager.setRateLimitTracker(rateLimitTracker)
     const ttsService = new TtsService()
     ttsServiceRef = ttsService
     const telemetryService = new TelemetryService(
       configStore,
       providerManager,
-      sessionStore
+      sessionStore,
+      rateLimitTracker,
+      voiceService
     )
 
     windowManager = new WindowManager(configStore)

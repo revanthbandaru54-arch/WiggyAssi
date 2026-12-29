@@ -2,7 +2,9 @@ import os from 'os'
 import { TelemetrySnapshot } from '@shared/types'
 import { ConfigStore, getEffectiveModel } from './configStore'
 import { ProviderManager } from './providers/providerManager'
+import { RateLimitTracker } from './rateLimitTracker'
 import { SessionStore } from './sessionStore'
+import { VoiceService } from './voiceService'
 
 interface CpuTimes {
   idle: number
@@ -28,7 +30,9 @@ export class TelemetryService {
   constructor(
     private readonly configStore: ConfigStore,
     private readonly providerManager: ProviderManager,
-    private readonly sessionStore: SessionStore
+    private readonly sessionStore: SessionStore,
+    private readonly rateLimitTracker?: RateLimitTracker,
+    private readonly voiceService?: VoiceService
   ) {}
 
   public getSnapshot(): TelemetrySnapshot {
@@ -49,10 +53,13 @@ export class TelemetryService {
     const toGb = (bytes: number): number => Math.round((bytes / 1024 ** 3) * 10) / 10
 
     const cfg = this.configStore.getConfig()
+    const activeModel = getEffectiveModel(cfg)
+    const ws = this.voiceService?.getWhisperStatus()
+    const localWhisperReady = Boolean(ws?.binaryReady && ws?.modelReady)
 
     return {
       activeProvider: cfg.activeProvider,
-      activeModel: getEffectiveModel(cfg),
+      activeModel,
       status: this.providerManager.getStatus(),
       lastLatencyMs: this.providerManager.getLastLatencyMs(),
       avgLatencyMs: this.providerManager.getAverageLatencyMs(),
@@ -61,7 +68,8 @@ export class TelemetryService {
       memUsedGb: toGb(usedBytes),
       memTotalGb: toGb(totalBytes),
       memPercent: Math.round((usedBytes / totalBytes) * 100),
-      encryptionAvailable: this.configStore.isEncryptionAvailable()
+      encryptionAvailable: this.configStore.isEncryptionAvailable(),
+      rateLimits: this.rateLimitTracker?.getSnapshot(cfg, activeModel, localWhisperReady)
     }
   }
 }

@@ -5,6 +5,10 @@ Use `npm.cmd run version:record -- --type auto --title "..." --items "feat: ...;
 
 ---
 
+## [x] v2.5.1 — 2026-12-29 · Per-Key API Rate Limits Widget & Natural Spidey Web-Drop Persona
+- **feat:** Added per-API-key Rate Limits widget on Overview showing live In-Rate (Chat) and Voice (STT) RPM, daily RPD, tokens/min, 429 cooldowns, OpenAI x-ratelimit headers, Gemini tier selector, and shared key pool bar
+- **fix:** Toned down Spidey Web-Drop persona prompt to respond naturally and directly without theatrical roleplay
+
 ## [x] v2.5.0 — 2026-12-29 · Realistic Spidey Web-Drop Skin, Dexter Orbital Mecha-Bot & Refined WiggyAssi Studio UI
 - **feat:** Added **Spidey · Web-Drop** photorealistic inverted skin (`idle`, `listening` chrome retro mic, `speaking` golden brass jazz sax) with 60fps straight-down web-line rappel physics, reactive acoustic wave rings, Spider-Sense bolts, and floating musical notes while keeping **Classic Retro Spidey** intact
 - **feat:** Added **Dexter** hovering pearl-white/gunmetal orbital mecha-bot with dynamic glowing cyan LED visor, dorsal stabilizer fins, twin thrusters, claws, and tilted orbiting rings

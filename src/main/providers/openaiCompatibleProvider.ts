@@ -1,4 +1,5 @@
 import { ProviderTestResult } from '@shared/types'
+import { RateLimitTracker } from '../rateLimitTracker'
 import { normalizeOpenAIBaseUrl, parseSSEStream } from './streamUtils'
 import { AssistantProvider, ProviderMessage } from './types'
 
@@ -9,7 +10,9 @@ export class OpenAICompatibleProvider implements AssistantProvider {
   constructor(
     baseUrl: string,
     private readonly apiKey: string,
-    private readonly model: string
+    private readonly model: string,
+    private readonly rateLimitTracker?: RateLimitTracker,
+    private readonly isLocalRuntime = false
   ) {
     this.normalizedBaseUrl = normalizeOpenAIBaseUrl(baseUrl)
   }
@@ -45,6 +48,15 @@ export class OpenAICompatibleProvider implements AssistantProvider {
 
     if (!response.ok) {
       const errText = await response.text().catch(() => '')
+      this.rateLimitTracker?.recordEvent({
+        lane: 'chat',
+        provider: 'custom',
+        apiKey: this.apiKey,
+        model: modelName,
+        status: response.status,
+        headers: response.headers,
+        isLocal: this.isLocalRuntime
+      })
       throw new Error(
         `Custom endpoint error (${response.status}): ${errText || response.statusText}`
       )
@@ -55,6 +67,7 @@ export class OpenAICompatibleProvider implements AssistantProvider {
     }
 
     let fullText = ''
+    let totalTokens = 0
     const reader = response.body.getReader()
     await parseSSEStream(
       reader,
@@ -62,10 +75,14 @@ export class OpenAICompatibleProvider implements AssistantProvider {
         try {
           const parsed = JSON.parse(payload) as {
             choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }>
+            usage?: { total_tokens?: number }
             error?: { message?: string }
           }
           if (parsed.error?.message) {
             throw new Error(parsed.error.message)
+          }
+          if (typeof parsed.usage?.total_tokens === 'number') {
+            totalTokens = Math.max(totalTokens, parsed.usage.total_tokens)
           }
           const delta =
             parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content
@@ -80,6 +97,17 @@ export class OpenAICompatibleProvider implements AssistantProvider {
       },
       signal
     )
+
+    this.rateLimitTracker?.recordEvent({
+      lane: 'chat',
+      provider: 'custom',
+      apiKey: this.apiKey,
+      model: modelName,
+      status: response.status,
+      headers: response.headers,
+      tokens: totalTokens,
+      isLocal: this.isLocalRuntime
+    })
 
     return {
       fullText,

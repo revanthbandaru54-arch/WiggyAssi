@@ -21,6 +21,8 @@ import {
   LanguageMode,
   LocalAiStatus,
   PublicConfig,
+  RateLimitLaneSnapshot,
+  RateLimitTierId,
   TelemetrySnapshot,
   WidgetRuntimeState
 } from '@shared/types'
@@ -111,6 +113,115 @@ const MetricRow: React.FC<MetricRowProps> = ({
       </div>
 
       <AreaSparkline data={history} min={min} max={max} color={color} height={54} />
+    </div>
+  )
+}
+
+function formatCompactNumber(val: number): string {
+  if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`
+  if (val >= 1_000) return `${(val / 1_000).toFixed(1)}K`
+  return `${val}`
+}
+
+interface RateLimitLaneCardProps {
+  title: string
+  accent: string
+  lane: RateLimitLaneSnapshot
+  localLabel: string
+  nowMs: number
+}
+
+const RateLimitLaneCard: React.FC<RateLimitLaneCardProps> = ({
+  title,
+  accent,
+  lane,
+  localLabel,
+  nowMs
+}) => {
+  const cooldownSec =
+    lane.cooldownUntilMs && lane.cooldownUntilMs > nowMs
+      ? Math.ceil((lane.cooldownUntilMs - nowMs) / 1000)
+      : 0
+
+  if (lane.mode === 'local') {
+    return (
+      <div className="rounded-[6px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] p-2.5 space-y-1.5">
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-[11px] font-semibold text-[var(--app-text-secondary)]">
+            {title}
+          </span>
+          <span className="rounded-[3px] bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-300">
+            Local
+          </span>
+        </div>
+        <div className="text-[14px] font-semibold text-[var(--app-text)]">Unlimited</div>
+        <div className="text-[10.5px] text-[var(--app-text-muted)]">{localLabel}</div>
+      </div>
+    )
+  }
+
+  if (lane.mode === 'unconfigured') {
+    return (
+      <div className="rounded-[6px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] p-2.5 space-y-1.5">
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-[11px] font-semibold text-[var(--app-text-secondary)]">
+            {title}
+          </span>
+          <span className="rounded-[3px] bg-[var(--app-surface-hover)] px-1.5 py-0.5 text-[9.5px] text-[var(--app-text-muted)]">
+            Off
+          </span>
+        </div>
+        <div className="text-[13px] font-medium text-[var(--app-text-muted)]">No Key</div>
+        <div className="text-[10.5px] text-[var(--app-text-muted)]">Add API key in Settings</div>
+      </div>
+    )
+  }
+
+  const rpmLimit = lane.rpmLimit ?? 0
+  const rpmPct = rpmLimit > 0 ? Math.min(100, Math.round((lane.rpmUsed / rpmLimit) * 100)) : 0
+  const rpdLimit = lane.rpdLimit ?? 0
+  const barColor = cooldownSec > 0 ? '#F59E0B' : rpmPct >= 85 ? '#EF4444' : accent
+
+  return (
+    <div className="rounded-[6px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] p-2.5 space-y-2">
+      <div className="flex items-center justify-between gap-1">
+        <span className="text-[11px] font-semibold text-[var(--app-text-secondary)]">
+          {title}
+        </span>
+        {cooldownSec > 0 ? (
+          <span className="rounded-[3px] bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-amber-300">
+            429 · {cooldownSec}s
+          </span>
+        ) : (
+          <span className="rounded-[3px] bg-[var(--app-surface-hover)] px-1.5 py-0.5 font-mono text-[9.5px] text-[var(--app-text-muted)]">
+            {lane.limitSource === 'headers' ? 'Live' : 'Est.'}
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-baseline justify-between gap-1">
+        <span className="font-mono text-[15px] font-semibold tabular-nums text-[var(--app-text)]">
+          {lane.rpmUsed}
+          <span className="text-[11px] font-normal text-[var(--app-text-muted)]">
+            /{rpmLimit || '—'}
+          </span>
+        </span>
+        <span className="font-mono text-[10px] text-[var(--app-text-muted)]">RPM</span>
+      </div>
+
+      <div className="h-[4px] w-full overflow-hidden rounded-full bg-[var(--app-dial-track)]">
+        <div
+          className="h-full rounded-full transition-all duration-300"
+          style={{ width: `${Math.max(lane.rpmUsed > 0 ? 4 : 0, rpmPct)}%`, backgroundColor: barColor }}
+        />
+      </div>
+
+      <div className="flex items-center justify-between gap-1 font-mono text-[10px] text-[var(--app-text-secondary)]">
+        <span>
+          Day {lane.rpdUsed}/{rpdLimit || '—'}
+        </span>
+        <span>{formatCompactNumber(lane.tpmUsed)} tok/m</span>
+      </div>
     </div>
   )
 }
@@ -501,8 +612,9 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
           </section>
         </div>
 
-        {/* Column 3: Dynamic AI Assistant Control Panel (AI & Voice | Engine) */}
-        <aside className="adrenalin-card overflow-hidden lg:col-span-4 min-w-0">
+        {/* Column 3: Dynamic AI Assistant Control Panel + API Rate Limits Widget */}
+        <div className="space-y-4 lg:col-span-4 min-w-0">
+        <aside className="adrenalin-card overflow-hidden">
           <div className="grid grid-cols-2 border-b border-[var(--app-border)]">
             <button
               type="button"
@@ -683,6 +795,117 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
             </div>
           )}
         </aside>
+
+        {/* Per-API-Key Rate Limits Widget (In-Rate Chat & Voice STT) */}
+        {(() => {
+          const rl = telemetry?.rateLimits
+          const nowMs = Date.now()
+          const chatLane: RateLimitLaneSnapshot = rl?.chat ?? {
+            mode: 'unconfigured',
+            rpmUsed: 0,
+            rpmLimit: null,
+            rpdUsed: 0,
+            rpdLimit: null,
+            tpmUsed: 0,
+            tpmLimit: null,
+            tokensToday: 0,
+            serverRemainingRequests: null,
+            serverRemainingTokens: null,
+            cooldownUntilMs: null,
+            lastStatus: null,
+            limitSource: 'preset'
+          }
+          const voiceLane: RateLimitLaneSnapshot = rl?.voice ?? chatLane
+          const activeTier: RateLimitTierId = rl?.tier ?? config.rateLimitTier ?? 'gemini-free'
+          const isGemini = (rl?.provider ?? config.activeProvider) === 'gemini'
+          const sharedRpmLimit = chatLane.rpmLimit ?? 0
+          const sharedPct =
+            sharedRpmLimit > 0
+              ? Math.min(100, Math.round(((rl?.combinedRpmUsed ?? 0) / sharedRpmLimit) * 100))
+              : 0
+
+          return (
+            <section className="adrenalin-card p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="text-[13.5px] font-semibold text-[var(--app-text)]">
+                    API Rate Limits
+                  </h3>
+                  <div className="mt-0.5 truncate font-mono text-[10.5px] text-[var(--app-text-muted)]">
+                    {(rl?.provider ?? config.activeProvider).toUpperCase()} ·{' '}
+                    {rl?.keyPreview ?? 'Active Key'}
+                  </div>
+                </div>
+
+                {isGemini ? (
+                  <select
+                    value={activeTier}
+                    aria-label="Gemini rate limit tier"
+                    onChange={(e) =>
+                      void updateConfig({
+                        rateLimitTier: e.target.value as RateLimitTierId
+                      })
+                    }
+                    className="rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-2 py-1 text-[10.5px] font-medium text-[var(--app-text)] outline-none focus:border-[#F43F5E]"
+                  >
+                    <option value="gemini-free">Free Tier</option>
+                    <option value="gemini-tier1">Tier 1</option>
+                  </select>
+                ) : (
+                  <span className="rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 font-mono text-[10px] text-[var(--app-text-secondary)]">
+                    {chatLane.limitSource === 'headers' ? 'Live Headers' : 'Tracked'}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <RateLimitLaneCard
+                  title="In-Rate (Chat)"
+                  accent="#F43F5E"
+                  lane={chatLane}
+                  localLabel="On-device LLM"
+                  nowMs={nowMs}
+                />
+                <RateLimitLaneCard
+                  title="Voice (STT)"
+                  accent="#22D3EE"
+                  lane={voiceLane}
+                  localLabel="Local Whisper"
+                  nowMs={nowMs}
+                />
+              </div>
+
+              {rl?.sharedQuotaPool && sharedRpmLimit > 0 && (
+                <div className="space-y-1 rounded-[5px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2.5 py-2">
+                  <div className="flex items-center justify-between font-mono text-[10px] text-[var(--app-text-secondary)]">
+                    <span>Shared Key Pool</span>
+                    <span>
+                      {rl.combinedRpmUsed}/{sharedRpmLimit} RPM · Day {rl.combinedRpdUsed}/
+                      {chatLane.rpdLimit ?? '—'}
+                    </span>
+                  </div>
+                  <div className="h-[3px] w-full overflow-hidden rounded-full bg-[var(--app-dial-track)]">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#F43F5E] to-[#22D3EE] transition-all duration-300"
+                      style={{
+                        width: `${Math.max(rl.combinedRpmUsed > 0 ? 4 : 0, sharedPct)}%`
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <p
+                className="text-[10.5px] leading-snug text-[var(--app-text-muted)]"
+                title={rl?.sourceNote}
+              >
+                {rl?.sourceNote ??
+                  'Per-key rolling usage and 429 cooldowns update live every 1.5s.'}
+              </p>
+            </section>
+          )
+        })()}
+        </div>
       </div>
     </div>
   )

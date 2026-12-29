@@ -21,6 +21,7 @@ export function createDefaultConfig(): AppConfig {
     setupCompleted: false,
     activeProvider: 'gemini',
     aiRoutingMode: 'hybrid',
+    rateLimitTier: 'gemini-free',
     localLlm: {
       runtime: 'builtin',
       activeModelId: 'gemma-3-4b',
@@ -154,6 +155,7 @@ export class ConfigStore {
       setupCompleted: c.setupCompleted,
       activeProvider: c.activeProvider,
       aiRoutingMode: c.aiRoutingMode,
+      rateLimitTier: c.rateLimitTier ?? 'gemini-free',
       localLlm: { ...c.localLlm },
       systemPrompt: c.systemPrompt,
       encryptionAvailable: this.isEncryptionAvailable(),
@@ -201,6 +203,13 @@ export class ConfigStore {
       patch.aiRoutingMode === 'cloud'
     ) {
       next.aiRoutingMode = patch.aiRoutingMode
+    }
+    if (
+      patch.rateLimitTier === 'gemini-free' ||
+      patch.rateLimitTier === 'gemini-tier1' ||
+      patch.rateLimitTier === 'custom'
+    ) {
+      next.rateLimitTier = patch.rateLimitTier
     }
     if (patch.localLlm) {
       if (patch.localLlm.runtime === 'builtin' || patch.localLlm.runtime === 'ollama') {

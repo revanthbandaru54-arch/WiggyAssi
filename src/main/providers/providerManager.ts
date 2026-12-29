@@ -9,6 +9,7 @@ import {
 } from '@shared/types'
 import { ConfigStore, getEffectiveModel } from '../configStore'
 import { LocalLlmManager } from '../localLlmManager'
+import { RateLimitTracker } from '../rateLimitTracker'
 import { GeminiProvider } from './geminiProvider'
 import { OllamaProvider } from './ollamaProvider'
 import { OpenAICompatibleProvider } from './openaiCompatibleProvider'
@@ -57,6 +58,7 @@ export class ProviderManager {
   private lastLatencyMs: number | null = null
   private latencySamples: number[] = []
   private localLlmManager?: LocalLlmManager
+  private rateLimitTracker?: RateLimitTracker
 
   constructor(private readonly configStore: ConfigStore) {
     this.syncInitialStatus()
@@ -64,6 +66,10 @@ export class ProviderManager {
 
   public setLocalLlmManager(manager: LocalLlmManager): void {
     this.localLlmManager = manager
+  }
+
+  public setRateLimitTracker(tracker: RateLimitTracker): void {
+    this.rateLimitTracker = tracker
   }
 
   public syncInitialStatus(): void {
@@ -107,7 +113,11 @@ export class ProviderManager {
   public createProvider(config: AppConfig, provider?: ProviderType): AssistantProvider {
     const target = provider ?? config.activeProvider
     if (target === 'gemini') {
-      return new GeminiProvider(config.gemini.apiKey, getEffectiveModel(config, 'gemini'))
+      return new GeminiProvider(
+        config.gemini.apiKey,
+        getEffectiveModel(config, 'gemini'),
+        this.rateLimitTracker
+      )
     }
     if (target === 'ollama') {
       return new OllamaProvider(config.ollama.baseUrl, config.ollama.model)
@@ -115,7 +125,9 @@ export class ProviderManager {
     return new OpenAICompatibleProvider(
       config.custom.baseUrl,
       config.custom.apiKey,
-      config.custom.model
+      config.custom.model,
+      this.rateLimitTracker,
+      false
     )
   }
 
@@ -151,7 +163,9 @@ export class ProviderManager {
           provider: new OpenAICompatibleProvider(
             this.localLlmManager.getActiveOpenAIBaseUrl(),
             '',
-            cfg.localLlm.activeModelId
+            cfg.localLlm.activeModelId,
+            this.rateLimitTracker,
+            true
           ),
           routeUsed: 'local',
           modelLabel: cfg.localLlm.activeModelId,
@@ -172,7 +186,9 @@ export class ProviderManager {
         provider: new OpenAICompatibleProvider(
           cfg.custom.baseUrl,
           cfg.custom.apiKey,
-          cfg.custom.model
+          cfg.custom.model,
+          this.rateLimitTracker,
+          false
         ),
         routeUsed: 'cloud',
         modelLabel: cfg.custom.model || 'custom',
@@ -182,7 +198,7 @@ export class ProviderManager {
     if (cfg.gemini.apiKey.trim()) {
       const m = getEffectiveModel(cfg, 'gemini')
       return {
-        provider: new GeminiProvider(cfg.gemini.apiKey, m),
+        provider: new GeminiProvider(cfg.gemini.apiKey, m, this.rateLimitTracker),
         routeUsed: 'cloud',
         modelLabel: m,
         providerType: 'gemini'
