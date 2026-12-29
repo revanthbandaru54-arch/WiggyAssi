@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { BaseArchetype } from '@shared/characters'
 import { AegisMascot } from './AegisMascot'
+import { DexterBot3D } from './DexterBot3D'
+import { SpideyWebDrop3D } from './SpideyWebDrop3D'
 
 export type CharacterAnimMode = 'idle' | 'listening' | 'thinking' | 'speaking'
 
@@ -12,6 +14,7 @@ interface Character3DProps {
   audioLevel?: number
   speakingLevel?: number
   reducedMotion?: boolean
+  summonTrigger?: number
   size?: 'widget' | 'preview'
   onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void
   onPointerMove?: (e: React.PointerEvent<HTMLDivElement>) => void
@@ -1324,6 +1327,46 @@ const RetroCharacter3D: React.FC<Character3DProps> = ({
 }
 
 export const Character3D: React.FC<Character3DProps> = (props) => {
+  if (props.archetype === 'spidey-drop') {
+    return (
+      <SpideyWebDrop3D
+        mode={props.mode}
+        audioLevel={props.audioLevel}
+        speakingLevel={props.speakingLevel}
+        reducedMotion={props.reducedMotion}
+        accentHex={props.accentHex}
+        summonTrigger={props.summonTrigger}
+        size={props.size}
+        onPointerDown={props.onPointerDown}
+        onPointerMove={props.onPointerMove}
+        onPointerUp={props.onPointerUp}
+        onPointerCancel={props.onPointerCancel}
+        className={props.className}
+        title={props.title}
+      />
+    )
+  }
+
+  if (props.archetype === 'dexter') {
+    return (
+      <DexterBot3D
+        mode={props.mode}
+        audioLevel={props.audioLevel}
+        speakingLevel={props.speakingLevel}
+        reducedMotion={props.reducedMotion}
+        accentHex={props.accentHex}
+        summonTrigger={props.summonTrigger}
+        size={props.size}
+        onPointerDown={props.onPointerDown}
+        onPointerMove={props.onPointerMove}
+        onPointerUp={props.onPointerUp}
+        onPointerCancel={props.onPointerCancel}
+        className={props.className}
+        title={props.title}
+      />
+    )
+  }
+
   if (props.archetype === 'aegis') {
     return (
       <AegisMascot

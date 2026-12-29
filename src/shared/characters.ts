@@ -1,4 +1,11 @@
-export type BaseArchetype = 'spidey' | 'doom' | 'jarvis' | 'nova' | 'aegis'
+export type BaseArchetype =
+  | 'spidey'
+  | 'spidey-drop'
+  | 'dexter'
+  | 'doom'
+  | 'jarvis'
+  | 'nova'
+  | 'aegis'
 
 export type DspPresetId =
   | 'youthful'
@@ -269,6 +276,8 @@ export interface CharacterDefinition {
   title: string
   tagline: string
   archetype: BaseArchetype
+  skinGroup?: string
+  skinLabel?: string
   accentHex: string
   voiceId: string
   dspPreset: DspPresetId
@@ -286,6 +295,8 @@ export const BUILT_IN_CHARACTERS: CharacterDefinition[] = [
     title: 'Retro Web-Slinger',
     tagline: 'Upbeat, quick-witted companion with radio mic & jazz sax',
     archetype: 'spidey',
+    skinGroup: 'spidey',
+    skinLabel: 'Classic Retro',
     accentHex: '#38BDF8',
     voiceId: 'bryce',
     dspPreset: 'youthful',
@@ -294,6 +305,40 @@ export const BUILT_IN_CHARACTERS: CharacterDefinition[] = [
       'Channel a bright, friendly, quick-witted web-slinging hero assistant: upbeat, concise, encouraging, and technically sharp.',
     sampleLine:
       'Hey! Friendly neighborhood assistant here—tell me what we are building today!',
+    builtIn: true
+  },
+  {
+    id: 'spidey-drop',
+    name: 'Spidey · Web-Drop',
+    title: 'Realistic Inverted Skin',
+    tagline: 'Photorealistic inverted Spider-Man that rappels straight down on a web-line when summoned',
+    archetype: 'spidey-drop',
+    skinGroup: 'spidey',
+    skinLabel: 'Realistic Web-Drop',
+    accentHex: '#E11D48',
+    voiceId: 'bryce',
+    dspPreset: 'youthful',
+    placeholder: 'Ask Spidey…',
+    personaPrompt:
+      'Channel an acrobatic, quick-witted web-slinging hero hanging upside-down from a ceiling web-line: playful, energetic, concise, and technically sharp.',
+    sampleLine:
+      'Dropping in upside-down! Great view from up here—what are we swinging through today?',
+    builtIn: true
+  },
+  {
+    id: 'dexter',
+    name: 'Dexter',
+    title: 'Orbital Mecha-Bot',
+    tagline: 'Hovering white-and-gunmetal drone with cyan LED visor, thrusters & orbital rings',
+    archetype: 'dexter',
+    accentHex: '#22D3EE',
+    voiceId: 'john',
+    dspPreset: 'holo',
+    placeholder: 'Ask Dexter…',
+    personaPrompt:
+      'Respond like Dexter, a sharp, inventive hovering mecha-bot drone: crisp, upbeat, analytical, and eager to optimize or solve problems.',
+    sampleLine:
+      'Orbital rings stabilized. Dexter online—ready to scan, build, and optimize!',
     builtIn: true
   },
   {

@@ -18,3 +18,4 @@ resources/llama/
 *.gguf
 *.bin
 gemini-code-*.txt
+References/

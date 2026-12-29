@@ -64,9 +64,9 @@ describe('extractSpeakableChunk', () => {
 })
 
 describe('character & voice registry', () => {
-  it('includes Spidey, Dr. Doom, J.A.R.V.I.S. Core, Nova, and Aegis with natural DSP presets', () => {
+  it('includes Spidey, Spidey · Web-Drop, Dexter, Dr. Doom, J.A.R.V.I.S. Core, Nova, and Aegis with natural DSP presets', () => {
     const ids = BUILT_IN_CHARACTERS.map((c) => c.id)
-    expect(ids).toEqual(['spidey', 'doom', 'jarvis', 'nova', 'aegis'])
+    expect(ids).toEqual(['spidey', 'spidey-drop', 'dexter', 'doom', 'jarvis', 'nova', 'aegis'])
     for (const char of BUILT_IN_CHARACTERS) {
       const dsp = DSP_PRESETS[char.dspPreset]
       expect(dsp).toBeDefined()
@@ -75,6 +75,16 @@ describe('character & voice registry', () => {
       expect(dsp.lengthScale).toBeGreaterThan(0.8)
       expect(dsp.lengthScale).toBeLessThan(1.2)
     }
+    const classicSpidey = BUILT_IN_CHARACTERS.find((c) => c.id === 'spidey')!
+    const dropSpidey = BUILT_IN_CHARACTERS.find((c) => c.id === 'spidey-drop')!
+    expect(classicSpidey.skinGroup).toBe('spidey')
+    expect(dropSpidey.skinGroup).toBe('spidey')
+    expect(dropSpidey.archetype).toBe('spidey-drop')
+
+    const dexter = BUILT_IN_CHARACTERS.find((c) => c.id === 'dexter')!
+    expect(dexter.archetype).toBe('dexter')
+    expect(dexter.voiceId).toBe('john')
+
     const doom = BUILT_IN_CHARACTERS.find((c) => c.id === 'doom')!
     expect(DSP_PRESETS[doom.dspPreset].metallicMaskMix).toBeGreaterThan(0)
   })

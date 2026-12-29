@@ -127,8 +127,8 @@ export const LocalModelsView: React.FC<LocalModelsViewProps> = ({ config, onSave
   }
 
   return (
-    <div className="h-full overflow-y-auto px-6 py-6">
-      <div className="mx-auto max-w-5xl space-y-6">
+    <div className="adrenalin-canvas h-full overflow-y-auto px-5 py-5">
+      <div className="mx-auto max-w-6xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-[var(--app-text)]">
@@ -211,7 +211,7 @@ export const LocalModelsView: React.FC<LocalModelsViewProps> = ({ config, onSave
                   status?.serverRunning || status?.ollamaReachable
                     ? 'bg-emerald-400'
                     : status?.llamaBinaryReady
-                      ? 'bg-indigo-400'
+                      ? 'bg-[#E11D48]'
                       : 'bg-amber-400'
                 }`}
               />

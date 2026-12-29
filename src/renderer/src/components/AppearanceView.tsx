@@ -157,7 +157,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
   }
 
   return (
-    <div className="h-full overflow-y-auto p-6">
+    <div className="adrenalin-canvas h-full overflow-y-auto p-5">
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
           <h2 className="text-lg font-semibold text-slate-100">Hotkeys &amp; Appearance</h2>
@@ -168,7 +168,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
         </div>
 
         {/* Light / Dark Mode Theme Switch */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-3">
+        <section className="adrenalin-card rounded-[6px] p-5 space-y-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
               {config.appearance.themeMode === 'light' ? (
@@ -184,7 +184,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
               </div>
             </div>
 
-            <div className="inline-flex rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-subtle)] p-1">
+            <div className="inline-flex rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] p-1">
               {(
                 [
                   { id: 'light', label: 'Light', icon: <Sun className="h-3.5 w-3.5" /> },
@@ -213,15 +213,15 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
         </section>
 
         {/* Global Hotkey */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-3">
+        <section className="adrenalin-card rounded-[6px] p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Keyboard className="h-4 w-4 text-sky-400" />
+            <Keyboard className="h-4 w-4 text-[#E11D48]" />
             <h3 className="text-sm font-semibold text-slate-100">Global Summon Hotkey</h3>
           </div>
           <p className="text-xs text-slate-400">
             Click the box below and press your desired modifier + key combination (for example{' '}
-            <code className="font-mono text-sky-300">Alt+Space</code> or{' '}
-            <code className="font-mono text-sky-300">Control+Shift+J</code>).
+            <code className="font-mono text-[#FB7185]">Alt+Space</code> or{' '}
+            <code className="font-mono text-[#FB7185]">Control+Shift+J</code>).
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
             <input
@@ -231,16 +231,16 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
               onFocus={() => setCapturingHotkey(true)}
               onBlur={() => setCapturingHotkey(false)}
               onKeyDown={handleHotkeyKeyDown}
-              className={`w-64 cursor-pointer rounded-xl border px-3.5 py-2 font-mono text-xs outline-none transition ${
+              className={`w-64 cursor-pointer rounded-[4px] border px-3.5 py-2 font-mono text-xs outline-none transition ${
                 capturingHotkey
-                  ? 'border-sky-400 bg-sky-400/15 text-sky-200'
-                  : 'border-sky-400/20 bg-[#080B12] text-slate-100'
+                  ? 'border-[#E11D48] bg-[#E11D48]/14 text-[#FECDD3]'
+                  : 'border-[var(--app-border)] bg-[var(--app-surface-subtle)] text-slate-100'
               }`}
             />
             <button
               type="button"
               onClick={() => void applyHotkey('Alt+Space')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-300 hover:border-sky-400/45 hover:text-sky-200"
+              className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 text-xs text-slate-300 hover:border-[#E11D48]/55 hover:text-[#FECDD3]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset to Alt+Space</span>
@@ -248,7 +248,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
             <button
               type="button"
               onClick={() => void applyHotkey('Control+Shift+Space')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-300 hover:border-sky-400/45 hover:text-sky-200"
+              className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 text-xs text-slate-300 hover:border-[#E11D48]/55 hover:text-[#FECDD3]"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
               <span>Use Ctrl+Shift+Space (Focus-Safe)</span>
@@ -264,10 +264,10 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
         </section>
 
         {/* Widget Position Lock / Unlock */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-4">
+        <section className="adrenalin-card rounded-[6px] p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Move className="h-4 w-4 text-sky-400" />
+              <Move className="h-4 w-4 text-[#E11D48]" />
               <div>
                 <h3 className="text-sm font-semibold text-slate-100">
                   Widget Position Lock
@@ -281,27 +281,27 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
             <button
               type="button"
               onClick={() => void window.jarvisAPI.widget.setLocked(!widgetState.locked)}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition ${
+              className={`inline-flex items-center gap-2 rounded-[4px] border px-3.5 py-2 text-xs font-medium transition ${
                 widgetState.locked
-                  ? 'border-sky-400/25 bg-[#080B12] text-slate-200 hover:border-sky-400/45'
-                  : 'border-sky-400/60 bg-sky-400/15 text-sky-200'
+                  ? 'border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] text-slate-200 hover:border-[#E11D48]/55'
+                  : 'border-[#E11D48] bg-[#E11D48]/14 text-[#FECDD3]'
               }`}
             >
               {widgetState.locked ? (
                 <>
-                  <Lock className="h-3.5 w-3.5 text-sky-400" />
+                  <Lock className="h-3.5 w-3.5 text-[#E11D48]" />
                   <span>Locked (Click to Unlock)</span>
                 </>
               ) : (
                 <>
-                  <Unlock className="h-3.5 w-3.5 text-sky-300" />
+                  <Unlock className="h-3.5 w-3.5 text-[#FB7185]" />
                   <span>Unlocked · Movable</span>
                 </>
               )}
             </button>
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-sky-400/10 bg-[#080B12] px-4 py-2.5 text-xs">
+          <div className="flex items-center justify-between rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-4 py-2.5 text-xs">
             <span className="font-mono text-slate-400">
               {widgetState.position
                 ? `Custom anchor: X ${widgetState.position.x}px, Y ${widgetState.position.y}px`
@@ -311,7 +311,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
               type="button"
               disabled={!widgetState.hasCustomPosition}
               onClick={() => void window.jarvisAPI.widget.resetPosition()}
-              className="inline-flex items-center gap-1.5 text-sky-300 hover:underline disabled:opacity-40 disabled:no-underline"
+              className="inline-flex items-center gap-1.5 text-[#FB7185] hover:underline disabled:opacity-40 disabled:no-underline"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Snap Back to Top-Right</span>
@@ -320,9 +320,9 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
         </section>
 
         {/* Animation & Visuals */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-5">
+        <section className="adrenalin-card rounded-[6px] p-5 space-y-5">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-sky-400" />
+            <Sparkles className="h-4 w-4 text-[#E11D48]" />
             <h3 className="text-sm font-semibold text-slate-100">
               Animation &amp; Overlay Tuning
             </h3>
@@ -346,10 +346,10 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => void updateAppearance({ animationIntensity: opt.id })}
-                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                    className={`rounded-[4px] border px-3 py-2.5 text-left transition ${
                       selected
-                        ? 'border-sky-400/60 bg-sky-400/15 text-sky-100'
-                        : 'border-sky-400/15 bg-[#080B12] text-slate-300 hover:border-sky-400/35'
+                        ? 'border-[#E11D48] bg-[#E11D48]/14 text-[var(--app-text)]'
+                        : 'border-[var(--app-border)] bg-[var(--app-surface-subtle)] text-slate-300 hover:border-[#E11D48]/40'
                     }`}
                   >
                     <div className="text-xs font-medium">{opt.label}</div>
@@ -364,10 +364,10 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
             <div>
               <div className="mb-1.5 flex items-center justify-between text-xs text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
-                  <Sliders className="h-3.5 w-3.5 text-sky-400" />
+                  <Sliders className="h-3.5 w-3.5 text-[#E11D48]" />
                   Widget Glass Opacity
                 </span>
-                <span className="font-mono text-sky-300">
+                <span className="font-mono text-[#FB7185]">
                   {Math.round(config.appearance.widgetOpacity * 100)}%
                 </span>
               </div>
@@ -380,7 +380,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                 onChange={(e) =>
                   void updateAppearance({ widgetOpacity: Number(e.target.value) })
                 }
-                className="w-full accent-sky-400"
+                className="w-full accent-[#E11D48]"
               />
             </div>
 
@@ -393,7 +393,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                 onChange={(e) =>
                   void updateAppearance({ autoHideSeconds: Number(e.target.value) })
                 }
-                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 text-xs text-slate-100 outline-none focus:border-[#E11D48]/65"
               >
                 <option value={0}>Disabled (manual / blur only)</option>
                 <option value={10}>10 seconds</option>
@@ -406,9 +406,9 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
         </section>
 
         {/* Focus-Safe Overlay (Tab-Change Proof) */}
-        <section className="hud-panel-solid flex items-center justify-between gap-4 rounded-2xl p-5">
+        <section className="adrenalin-card flex items-center justify-between gap-4 rounded-[6px] p-5">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-emerald-400/10 p-2 text-emerald-400">
+            <div className="rounded-[4px] bg-emerald-400/10 p-2 text-emerald-400">
               <ShieldCheck className="h-4 w-4" />
             </div>
             <div>
@@ -430,11 +430,11 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
               })
             }
             className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-              config.appearance.focusSafeOverlay ? 'bg-sky-400' : 'bg-slate-700'
+              config.appearance.focusSafeOverlay ? 'bg-[#E11D48]' : 'bg-slate-700'
             }`}
           >
             <span
-              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
                 config.appearance.focusSafeOverlay ? 'translate-x-5' : 'translate-x-0'
               }`}
             />
@@ -442,9 +442,9 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
         </section>
 
         {/* Multilingual Voice, On-Device Whisper & Hands-Free Barge-In */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-4">
+        <section className="adrenalin-card rounded-[6px] p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Languages className="h-4 w-4 text-sky-400" />
+            <Languages className="h-4 w-4 text-[#E11D48]" />
             <div>
               <h3 className="text-sm font-semibold text-slate-100">
                 Hands-Free Loop, Barge-In &amp; Indic Voices
@@ -456,7 +456,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-sky-400/10 pt-3">
+          <div className="flex items-center justify-between border-t border-[var(--app-border)] pt-3">
             <div className="flex items-center gap-2.5">
               <Radio className="h-4 w-4 text-emerald-400" />
               <div>
@@ -476,20 +476,20 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                 })
               }
               className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-                config.appearance.continuousConversation ? 'bg-sky-400' : 'bg-slate-700'
+                config.appearance.continuousConversation ? 'bg-[#E11D48]' : 'bg-slate-700'
               }`}
             >
               <span
-                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
                   config.appearance.continuousConversation ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
             </button>
           </div>
 
-          <div className="flex items-center justify-between border-t border-sky-400/10 pt-3">
+          <div className="flex items-center justify-between border-t border-[var(--app-border)] pt-3">
             <div className="flex items-center gap-2.5">
-              <Mic className="h-4 w-4 text-sky-400" />
+              <Mic className="h-4 w-4 text-[#E11D48]" />
               <div>
                 <div className="text-xs font-semibold text-slate-100">
                   Voice Barge-In (Interrupt While Speaking)
@@ -505,20 +505,20 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                 void updateAppearance({ bargeInEnabled: !config.appearance.bargeInEnabled })
               }
               className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-                config.appearance.bargeInEnabled ? 'bg-sky-400' : 'bg-slate-700'
+                config.appearance.bargeInEnabled ? 'bg-[#E11D48]' : 'bg-slate-700'
               }`}
             >
               <span
-                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
                   config.appearance.bargeInEnabled ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
             </button>
           </div>
 
-          <div className="flex items-center justify-between border-t border-sky-400/10 pt-3">
+          <div className="flex items-center justify-between border-t border-[var(--app-border)] pt-3">
             <div className="flex items-center gap-2.5">
-              <Cpu className="h-4 w-4 text-sky-400" />
+              <Cpu className="h-4 w-4 text-[#E11D48]" />
               <div>
                 <div className="text-xs font-semibold text-slate-100">
                   Prefer On-Device Whisper STT (Telugu / Hindi / English)
@@ -534,18 +534,18 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                 void updateAppearance({ preferLocalStt: !config.appearance.preferLocalStt })
               }
               className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-                config.appearance.preferLocalStt ? 'bg-sky-400' : 'bg-slate-700'
+                config.appearance.preferLocalStt ? 'bg-[#E11D48]' : 'bg-slate-700'
               }`}
             >
               <span
-                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
                   config.appearance.preferLocalStt ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
             </button>
           </div>
 
-          <div className="border-t border-sky-400/10 pt-3">
+          <div className="border-t border-[var(--app-border)] pt-3">
             <div className="mb-1.5 flex items-center justify-between text-[11px] text-slate-400">
               <span>Voice Talking Speed (English, తెలుగు &amp; हिन्दी)</span>
               <div className="flex items-center gap-1.5">
@@ -556,14 +556,14 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                     onClick={() => void updateAppearance({ voiceSpeed: preset })}
                     className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] transition ${
                       Math.abs((config.appearance.voiceSpeed ?? 1.12) - preset) < 0.04
-                        ? 'border-sky-400/50 bg-sky-400/15 text-sky-200'
-                        : 'border-sky-400/15 bg-[#080B12] text-slate-400 hover:text-slate-200'
+                        ? 'border-[#E11D48]/65 bg-[#E11D48]/14 text-[#FECDD3]'
+                        : 'border-[var(--app-border)] bg-[var(--app-surface-subtle)] text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {preset.toFixed(preset === 1.15 ? 2 : 1)}×
                   </button>
                 ))}
-                <span className="ml-1 font-mono text-sky-300">
+                <span className="ml-1 font-mono text-[#FB7185]">
                   {(config.appearance.voiceSpeed ?? 1.12).toFixed(2)}×
                 </span>
               </div>
@@ -575,11 +575,11 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
               step={0.02}
               value={config.appearance.voiceSpeed ?? 1.12}
               onChange={(e) => void updateAppearance({ voiceSpeed: Number(e.target.value) })}
-              className="w-full accent-sky-400"
+              className="w-full accent-[#E11D48]"
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 border-t border-sky-400/10 pt-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 border-t border-[var(--app-border)] pt-3 sm:grid-cols-3">
             <div>
               <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="block text-[11px] text-slate-400">
@@ -588,7 +588,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => testVoice('en')}
-                  className="inline-flex items-center gap-1 rounded-md border border-sky-400/20 px-1.5 py-0.5 text-[10px] text-sky-300 hover:bg-sky-400/15"
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--app-border)] px-1.5 py-0.5 text-[10px] text-[#FB7185] hover:bg-[#E11D48]/14"
                 >
                   <Volume2 className="h-2.5 w-2.5" />
                   <span>{testingLang === 'en' ? 'Stop' : 'Test'}</span>
@@ -597,7 +597,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
               <select
                 value={config.appearance.englishVoiceId ?? 'auto'}
                 onChange={(e) => void updateAppearance({ englishVoiceId: e.target.value })}
-                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none"
+                className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 text-xs text-slate-100 outline-none"
               >
                 <option value="auto">Auto (Follow Character)</option>
                 {bundledEnglishVoices.map((v) => (
@@ -615,7 +615,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => testVoice('te')}
-                  className="inline-flex items-center gap-1 rounded-md border border-sky-400/20 px-1.5 py-0.5 text-[10px] text-sky-300 hover:bg-sky-400/15"
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--app-border)] px-1.5 py-0.5 text-[10px] text-[#FB7185] hover:bg-[#E11D48]/14"
                 >
                   <Volume2 className="h-2.5 w-2.5" />
                   <span>{testingLang === 'te' ? 'Stop' : 'Test'}</span>
@@ -624,7 +624,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
               <select
                 value={config.appearance.teluguVoiceId}
                 onChange={(e) => void updateAppearance({ teluguVoiceId: e.target.value })}
-                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none"
+                className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 text-xs text-slate-100 outline-none"
               >
                 <option value="venkatesh">Venkatesh · Male (CC-BY-4.0)</option>
                 <option value="padmavathi">Padmavathi · Female (CC-BY-4.0)</option>
@@ -638,7 +638,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => testVoice('hi')}
-                  className="inline-flex items-center gap-1 rounded-md border border-sky-400/20 px-1.5 py-0.5 text-[10px] text-sky-300 hover:bg-sky-400/15"
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--app-border)] px-1.5 py-0.5 text-[10px] text-[#FB7185] hover:bg-[#E11D48]/14"
                 >
                   <Volume2 className="h-2.5 w-2.5" />
                   <span>{testingLang === 'hi' ? 'Stop' : 'Test'}</span>
@@ -647,7 +647,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
               <select
                 value={config.appearance.hindiVoiceId}
                 onChange={(e) => void updateAppearance({ hindiVoiceId: e.target.value })}
-                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none"
+                className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 text-xs text-slate-100 outline-none"
               >
                 <option value="pratham">Pratham · Male (Recommended · AI4Bharat)</option>
                 <option value="priyamvada">Priyamvada · Female (AI4Bharat)</option>
@@ -658,9 +658,9 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
         </section>
 
         {/* Windows Keyboard Shortcuts Reference */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-3">
+        <section className="adrenalin-card rounded-[6px] p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Keyboard className="h-4 w-4 text-sky-400" />
+            <Keyboard className="h-4 w-4 text-[#E11D48]" />
             <h3 className="text-sm font-semibold text-slate-100">Windows Keyboard Shortcuts</h3>
           </div>
           <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
@@ -678,7 +678,7 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
             ].map(([label, keys]) => (
               <div
                 key={label}
-                className="flex items-center justify-between rounded-lg border border-sky-400/10 bg-[#080B12] px-3 py-2"
+                className="flex items-center justify-between rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2"
               >
                 <span className="text-slate-300">{label}</span>
                 <kbd className="studio-kbd">{keys}</kbd>
@@ -688,10 +688,10 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
         </section>
 
         {/* Siri Voice-First Behavior */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-4">
+        <section className="adrenalin-card rounded-[6px] p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-sky-400/10 p-2 text-sky-400">
+              <div className="rounded-[4px] bg-[#E11D48]/10 p-2 text-[#E11D48]">
                 <Mic className="h-4 w-4" />
               </div>
               <div>
@@ -711,20 +711,20 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                 })
               }
               className={`relative h-6 w-11 rounded-full transition ${
-                config.appearance.autoListenOnSummon ? 'bg-sky-400' : 'bg-slate-700'
+                config.appearance.autoListenOnSummon ? 'bg-[#E11D48]' : 'bg-slate-700'
               }`}
             >
               <span
-                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
                   config.appearance.autoListenOnSummon ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
             </button>
           </div>
 
-          <div className="flex items-center justify-between border-t border-sky-400/10 pt-4">
+          <div className="flex items-center justify-between border-t border-[var(--app-border)] pt-4">
             <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-sky-400/10 p-2 text-sky-400">
+              <div className="rounded-[4px] bg-[#E11D48]/10 p-2 text-[#E11D48]">
                 <Volume2 className="h-4 w-4" />
               </div>
               <div>
@@ -742,11 +742,11 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
                 void updateAppearance({ speakReplies: !config.appearance.speakReplies })
               }
               className={`relative h-6 w-11 rounded-full transition ${
-                config.appearance.speakReplies ? 'bg-sky-400' : 'bg-slate-700'
+                config.appearance.speakReplies ? 'bg-[#E11D48]' : 'bg-slate-700'
               }`}
             >
               <span
-                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+                className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
                   config.appearance.speakReplies ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
@@ -755,9 +755,9 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
         </section>
 
         {/* Windows Startup */}
-        <section className="hud-panel-solid flex items-center justify-between rounded-2xl p-5">
+        <section className="adrenalin-card flex items-center justify-between rounded-[6px] p-5">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-sky-400/10 p-2 text-sky-400">
+            <div className="rounded-[4px] bg-[#E11D48]/10 p-2 text-[#E11D48]">
               <Power className="h-4 w-4" />
             </div>
             <div>
@@ -776,11 +776,11 @@ export const AppearanceView: React.FC<AppearanceViewProps> = ({
               void updateAppearance({ launchAtLogin: !config.appearance.launchAtLogin })
             }
             className={`relative h-6 w-11 rounded-full transition ${
-              config.appearance.launchAtLogin ? 'bg-sky-400' : 'bg-slate-700'
+              config.appearance.launchAtLogin ? 'bg-[#E11D48]' : 'bg-slate-700'
             }`}
           >
             <span
-              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
+              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
                 config.appearance.launchAtLogin ? 'translate-x-5' : 'translate-x-0'
               }`}
             />

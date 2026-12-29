@@ -78,7 +78,10 @@ export const WidgetOverlay: React.FC = () => {
   const [interruptedNotice, setInterruptedNotice] = useState(false)
   const [copiedReply, setCopiedReply] = useState(false)
 
-  const [animClass, setAnimClass] = useState<'spider-enter' | 'spider-exit' | ''>('')
+  const [animClass, setAnimClass] = useState<
+    'spider-enter' | 'spider-exit' | 'spider-webdrop-enter' | 'spider-webdrop-exit' | ''
+  >('')
+  const [summonTrigger, setSummonTrigger] = useState(0)
   const [hoveringControls, setHoveringControls] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
 
@@ -153,6 +156,9 @@ export const WidgetOverlay: React.FC = () => {
     () => getAllCharacters(config?.appearance.customCharacters ?? []),
     [config?.appearance.customCharacters]
   )
+
+  const activeArchetypeRef = useRef(activeChar.archetype)
+  activeArchetypeRef.current = activeChar.archetype
 
   const spiderMode: CharacterAnimMode = useMemo(() => {
     if (recording) return 'listening'
@@ -713,7 +719,12 @@ export const WidgetOverlay: React.FC = () => {
         }
       }
       requestAnimationFrame(() => {
-        setAnimClass('spider-enter')
+        setSummonTrigger((n) => n + 1)
+        const enterCls =
+          activeArchetypeRef.current === 'spidey-drop'
+            ? 'spider-webdrop-enter'
+            : 'spider-enter'
+        setAnimClass(enterCls)
         if (configRef.current?.appearance.autoListenOnSummon ?? true) {
           void startVoiceListeningRef.current()
         }
@@ -728,7 +739,11 @@ export const WidgetOverlay: React.FC = () => {
       const prefersReduced =
         window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
         configRef.current?.appearance.animationIntensity === 'reduced'
-      setAnimClass('spider-exit')
+      const exitCls =
+        activeArchetypeRef.current === 'spidey-drop'
+          ? 'spider-webdrop-exit'
+          : 'spider-exit'
+      setAnimClass(exitCls)
       if (prefersReduced) {
         setTimeout(() => window.jarvisAPI.widget.notifyExitComplete(), 160)
       }
@@ -1035,7 +1050,9 @@ export const WidgetOverlay: React.FC = () => {
   return (
     <div
       data-intensity={intensity}
-      className="flex h-full w-full flex-col items-center justify-start pt-2 px-3 pb-4"
+      className={`flex h-full w-full flex-col items-center justify-start ${
+        activeChar.archetype === 'spidey-drop' ? 'pt-0' : 'pt-2'
+      } px-3 pb-4`}
       onMouseMove={resetInactivityTimer}
     >
       <div
@@ -1078,6 +1095,7 @@ export const WidgetOverlay: React.FC = () => {
             audioLevel={audioLevel}
             speakingLevel={speakingLevel}
             reducedMotion={reducedMotion}
+            summonTrigger={summonTrigger}
             onPointerDown={handleSpiderPointerDown}
             onPointerMove={handleSpiderPointerMove}
             onPointerUp={handleSpiderPointerEnd}
@@ -1113,7 +1131,7 @@ export const WidgetOverlay: React.FC = () => {
               type="button"
               onClick={() => void handleToggleTheme()}
               title={`Switch to ${activeTheme === 'dark' ? 'Light' : 'Dark'} Mode`}
-              className="rounded-full p-1 text-slate-400 transition hover:bg-sky-400/15 hover:text-sky-200"
+              className="rounded-full p-1 text-slate-400 transition hover:bg-[#E11D48]/14 hover:text-[#FECDD3]"
             >
               {activeTheme === 'dark' ? (
                 <Sun className="h-3 w-3" />
@@ -1126,7 +1144,7 @@ export const WidgetOverlay: React.FC = () => {
               type="button"
               onClick={() => void handleCycleCharacter()}
               title={`Switch Character (${activeChar.name})`}
-              className="rounded-full p-1 text-sky-300 transition hover:bg-sky-400/20"
+              className="rounded-full p-1 text-[#FB7185] transition hover:bg-[#E11D48]/18"
             >
               <Users className="h-3 w-3" />
             </button>
@@ -1141,8 +1159,8 @@ export const WidgetOverlay: React.FC = () => {
               }
               className={`rounded-full p-1 transition ${
                 widgetState.locked
-                  ? 'text-slate-400 hover:bg-sky-400/15 hover:text-sky-300'
-                  : 'bg-sky-400/25 text-sky-200'
+                  ? 'text-slate-400 hover:bg-[#E11D48]/14 hover:text-[#FB7185]'
+                  : 'bg-[#E11D48]/22 text-[#FECDD3]'
               }`}
             >
               {widgetState.locked ? (
@@ -1157,7 +1175,7 @@ export const WidgetOverlay: React.FC = () => {
                 type="button"
                 onClick={() => void window.jarvisAPI.widget.resetPosition()}
                 title="Snap back to top-right"
-                className="rounded-full p-1 text-slate-400 transition hover:bg-sky-400/15 hover:text-sky-300"
+                className="rounded-full p-1 text-slate-400 transition hover:bg-[#E11D48]/14 hover:text-[#FB7185]"
               >
                 <RotateCcw className="h-3 w-3" />
               </button>
@@ -1169,8 +1187,8 @@ export const WidgetOverlay: React.FC = () => {
               title={widgetState.pinned ? 'Unpin' : 'Pin open'}
               className={`rounded-full p-1 transition ${
                 widgetState.pinned
-                  ? 'bg-sky-400/25 text-sky-200'
-                  : 'text-slate-400 hover:bg-sky-400/15 hover:text-sky-300'
+                  ? 'bg-[#E11D48]/22 text-[#FECDD3]'
+                  : 'text-slate-400 hover:bg-[#E11D48]/14 hover:text-[#FB7185]'
               }`}
             >
               {widgetState.pinned ? (
@@ -1184,7 +1202,7 @@ export const WidgetOverlay: React.FC = () => {
               type="button"
               onClick={() => void handleCycleLanguage()}
               title={`Language: ${config?.appearance.languageMode ?? 'auto'} (click to cycle Auto / తెలుగు / हिन्दी / EN)`}
-              className="inline-flex items-center justify-center rounded-full p-1 text-[9px] font-semibold text-sky-300 transition hover:bg-sky-400/20"
+              className="inline-flex items-center justify-center rounded-full p-1 text-[9px] font-semibold text-[#FB7185] transition hover:bg-[#E11D48]/18"
             >
               {langBadgeLabel === 'Auto' ? <Languages className="h-3 w-3" /> : langBadgeLabel}
             </button>
@@ -1200,7 +1218,7 @@ export const WidgetOverlay: React.FC = () => {
               className={`rounded-full p-1 transition ${
                 (config?.appearance.continuousConversation ?? true)
                   ? 'bg-emerald-500/20 text-emerald-300'
-                  : 'text-slate-400 hover:bg-sky-400/15'
+                  : 'text-slate-400 hover:bg-[#E11D48]/14'
               }`}
             >
               <Radio className="h-3 w-3" />
@@ -1210,7 +1228,7 @@ export const WidgetOverlay: React.FC = () => {
               type="button"
               onClick={() => void handleCycleVoiceSpeed()}
               title="Voice talking speed (click to cycle 1.0x / 1.12x / 1.25x / 1.4x)"
-              className="inline-flex items-center justify-center rounded-full px-1 py-0.5 font-mono text-[8.5px] font-semibold text-slate-300 transition hover:bg-sky-400/20 hover:text-sky-200"
+              className="inline-flex items-center justify-center rounded-full px-1 py-0.5 font-mono text-[8.5px] font-semibold text-slate-300 transition hover:bg-[#E11D48]/18 hover:text-[#FECDD3]"
             >
               {(config?.appearance.voiceSpeed ?? 1.12).toFixed(1)}×
             </button>
@@ -1221,7 +1239,7 @@ export const WidgetOverlay: React.FC = () => {
               title={speakReplies ? 'Mute spoken voice' : 'Unmute spoken voice'}
               className={`rounded-full p-1 transition ${
                 speakReplies
-                  ? 'text-slate-400 hover:bg-sky-400/15 hover:text-sky-300'
+                  ? 'text-slate-400 hover:bg-[#E11D48]/14 hover:text-[#FB7185]'
                   : 'bg-amber-500/20 text-amber-300'
               }`}
             >
@@ -1244,8 +1262,8 @@ export const WidgetOverlay: React.FC = () => {
               title={focusSafe ? 'Type prompt (moves focus while typing)' : 'Type prompt'}
               className={`rounded-full p-1 transition ${
                 showTextInput
-                  ? 'bg-sky-400/25 text-sky-200'
-                  : 'text-slate-400 hover:bg-sky-400/15 hover:text-sky-300'
+                  ? 'bg-[#E11D48]/22 text-[#FECDD3]'
+                  : 'text-slate-400 hover:bg-[#E11D48]/14 hover:text-[#FB7185]'
               }`}
             >
               <Keyboard className="h-3 w-3" />
@@ -1259,7 +1277,7 @@ export const WidgetOverlay: React.FC = () => {
                 window.jarvisAPI.widget.expandToDashboard(widgetSessionIdRef.current)
               }}
               title="Open WiggyAssi Dashboard"
-              className="rounded-full p-1 text-slate-400 transition hover:bg-sky-400/15 hover:text-sky-300"
+              className="rounded-full p-1 text-slate-400 transition hover:bg-[#E11D48]/14 hover:text-[#FB7185]"
             >
               <Maximize2 className="h-3 w-3" />
             </button>
@@ -1290,7 +1308,7 @@ export const WidgetOverlay: React.FC = () => {
             <form
               onSubmit={handleTypedSubmit}
               style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
-              className="w-full rounded-full border border-sky-400/35 px-3 py-1.5 backdrop-blur-xl shadow-hud-strong"
+              className="w-full rounded-full border border-[#E11D48]/40 px-3 py-1.5 backdrop-blur-xl shadow-hud-strong"
             >
               <div className="flex items-center gap-1.5">
                 <button
@@ -1300,7 +1318,7 @@ export const WidgetOverlay: React.FC = () => {
                     void startVoiceListening()
                   }}
                   title="Switch back to voice listening"
-                  className="rounded-full p-1.5 text-sky-300 transition hover:bg-sky-400/15"
+                  className="rounded-full p-1.5 text-[#FB7185] transition hover:bg-[#E11D48]/14"
                 >
                   <Mic className="h-3.5 w-3.5" />
                 </button>
@@ -1321,8 +1339,8 @@ export const WidgetOverlay: React.FC = () => {
                   title="Attach clipboard text"
                   className={`rounded-full p-1.5 transition ${
                     includeClipboard
-                      ? 'bg-sky-400/25 text-sky-200'
-                      : 'text-slate-400 hover:bg-sky-400/15 hover:text-sky-300'
+                      ? 'bg-[#E11D48]/22 text-[#FECDD3]'
+                      : 'text-slate-400 hover:bg-[#E11D48]/14 hover:text-[#FB7185]'
                   }`}
                 >
                   <Clipboard className="h-3.5 w-3.5" />
@@ -1331,7 +1349,7 @@ export const WidgetOverlay: React.FC = () => {
                   type="submit"
                   disabled={!prompt.trim() || widgetState.streaming}
                   title="Send"
-                  className="rounded-full bg-sky-400/25 p-1.5 text-sky-200 transition hover:bg-sky-400/35 disabled:opacity-35"
+                  className="rounded-full bg-[#E11D48]/22 p-1.5 text-[#FECDD3] transition hover:bg-[#E11D48]/35 disabled:opacity-35"
                 >
                   <CornerDownLeft className="h-3.5 w-3.5" />
                 </button>
@@ -1343,7 +1361,7 @@ export const WidgetOverlay: React.FC = () => {
           {!showTextInput && (recording || transcribing) && (
             <div
               style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
-              className="w-full rounded-2xl border border-sky-400/35 px-3.5 py-2.5 backdrop-blur-xl shadow-hud"
+              className="w-full rounded-[8px] border border-[#E11D48]/40 px-3.5 py-2.5 backdrop-blur-xl shadow-hud"
             >
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -1359,12 +1377,12 @@ export const WidgetOverlay: React.FC = () => {
                           }%`
                         }}
                         className={`w-1 rounded-full transition-all duration-75 ${
-                          recording ? 'bg-sky-400' : 'bg-amber-400 animate-pulse'
+                          recording ? 'bg-[#E11D48]' : 'bg-amber-400 animate-pulse'
                         }`}
                       />
                     ))}
                   </span>
-                  <span className="text-[11px] font-medium text-sky-200">
+                  <span className="text-[11px] font-medium text-[#FECDD3]">
                     {recording
                       ? interruptedNotice
                         ? 'Interrupted · Listening…'
@@ -1377,7 +1395,7 @@ export const WidgetOverlay: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void finishAndTranscribe(false)}
-                    className="rounded-full bg-sky-400/20 px-2.5 py-0.5 text-[10px] font-medium text-sky-200 transition hover:bg-sky-400/35"
+                    className="rounded-full bg-[#E11D48]/18 px-2.5 py-0.5 text-[10px] font-medium text-[#FECDD3] transition hover:bg-[#E11D48]/35"
                   >
                     Send
                   </button>
@@ -1393,12 +1411,12 @@ export const WidgetOverlay: React.FC = () => {
                       </span>
                     ))}
                     {liveUserWords.live.map((w, idx) => (
-                      <span key={`l-${idx}-${w}`} className="font-medium text-sky-300">
+                      <span key={`l-${idx}-${w}`} className="font-medium text-[#FB7185]">
                         {w}
                       </span>
                     ))}
                     {recording && (
-                      <span className="inline-block text-sky-400 animate-pulse">▍</span>
+                      <span className="inline-block text-[#E11D48] animate-pulse">▍</span>
                     )}
                   </p>
                 ) : (
@@ -1420,7 +1438,7 @@ export const WidgetOverlay: React.FC = () => {
           {!showTextInput && !recording && !transcribing && widgetState.streaming && !replyContent && (
             <div
               style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
-              className="inline-flex items-center gap-2.5 rounded-full border border-sky-400/25 px-4 py-1.5 backdrop-blur-xl shadow-hud"
+              className="inline-flex items-center gap-2.5 rounded-full border border-[var(--app-border-strong)] px-4 py-1.5 backdrop-blur-xl shadow-hud"
             >
               <span className="h-2 w-2 rounded-full bg-amber-400 animate-ping" />
               <span className="max-w-[230px] truncate text-xs text-slate-200">
@@ -1442,7 +1460,7 @@ export const WidgetOverlay: React.FC = () => {
           {spokenAnnotation && spokenAnnotation.words.length > 0 && (
             <div
               style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
-              className="w-full rounded-2xl border border-amber-400/25 px-3 py-2 backdrop-blur-xl shadow-hud"
+              className="w-full rounded-[8px] border border-amber-400/25 px-3 py-2 backdrop-blur-xl shadow-hud"
             >
               <div className="mb-1 flex items-center justify-between gap-2 text-[9px] font-mono uppercase tracking-wider text-amber-300">
                 <span>Spoken Out · {bargeEnabled ? 'Talk or click to interrupt' : 'Live Caption'}</span>
@@ -1495,9 +1513,9 @@ export const WidgetOverlay: React.FC = () => {
           {heardAnnotation && (
             <div
               style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
-              className="w-full rounded-xl border border-sky-400/25 px-3 py-1.5 backdrop-blur-xl shadow-hud"
+              className="w-full rounded-[6px] border border-[var(--app-border-strong)] px-3 py-1.5 backdrop-blur-xl shadow-hud"
             >
-              <div className="flex items-center justify-between text-[9px] font-mono uppercase tracking-wider text-sky-300">
+              <div className="flex items-center justify-between text-[9px] font-mono uppercase tracking-wider text-[#FB7185]">
                 <span>You Said · Exact Words</span>
                 {heardAnnotation.engine && <span>{heardAnnotation.engine}</span>}
               </div>
@@ -1516,14 +1534,14 @@ export const WidgetOverlay: React.FC = () => {
             !replyError && (
               <div
                 style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
-                className="inline-flex items-center gap-1 rounded-full border border-sky-400/20 px-3 py-1.5 text-xs text-slate-300 backdrop-blur-xl shadow-hud transition hover:border-sky-400/45"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--app-border)] px-3 py-1.5 text-xs text-slate-300 backdrop-blur-xl shadow-hud transition hover:border-[#E11D48]/55"
               >
                 <button
                   type="button"
                   onClick={() => void startVoiceListening()}
-                  className="inline-flex items-center gap-2 hover:text-sky-100"
+                  className="inline-flex items-center gap-2 hover:text-[var(--app-text)]"
                 >
-                  <Mic className="h-3.5 w-3.5 text-sky-400" />
+                  <Mic className="h-3.5 w-3.5 text-[#E11D48]" />
                   <span>
                     {focusSafe
                       ? 'Tap to speak · Focus-Safe'
@@ -1537,7 +1555,7 @@ export const WidgetOverlay: React.FC = () => {
                       type="button"
                       onClick={() => void openTextInput()}
                       title="Type prompt (moves focus while typing)"
-                      className="rounded-full px-1.5 py-0.5 text-[11px] font-medium text-sky-300 hover:bg-sky-400/15"
+                      className="rounded-full px-1.5 py-0.5 text-[11px] font-medium text-[#FB7185] hover:bg-[#E11D48]/14"
                     >
                       Type
                     </button>
@@ -1551,7 +1569,7 @@ export const WidgetOverlay: React.FC = () => {
             ((widgetSession && widgetSession.messages.length > 0) || Boolean(replyError)) && (
               <div
                 style={{ backgroundColor: `rgba(var(--app-widget-bg), ${opacity})` }}
-                className="w-full rounded-[22px] border border-sky-400/20 px-3.5 py-2.5 backdrop-blur-xl shadow-hud"
+                className="w-full rounded-[8px] border border-[var(--app-border)] px-3.5 py-2.5 backdrop-blur-xl shadow-hud"
               >
                 {widgetSession && widgetSession.messages.length > 0 && (
                   <div className="mb-1.5 flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-400">
@@ -1565,7 +1583,7 @@ export const WidgetOverlay: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => clearWidgetConversation()}
-                      className="text-sky-300/80 hover:text-sky-200"
+                      className="text-[#FB7185] hover:text-[#FECDD3]"
                     >
                       New Session
                     </button>
@@ -1573,7 +1591,7 @@ export const WidgetOverlay: React.FC = () => {
                 )}
 
                 {replyError && (
-                  <div className="mb-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-200">
+                  <div className="mb-2 rounded-[6px] border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-200">
                     {replyError}
                   </div>
                 )}
@@ -1587,25 +1605,25 @@ export const WidgetOverlay: React.FC = () => {
                       msg.role === 'user' ? (
                         <div key={msg.id} className="flex flex-col items-end gap-0.5">
                           {msg.inputMode === 'voice' && (
-                            <span className="font-mono text-[9px] uppercase tracking-wider text-sky-300/80">
+                            <span className="font-mono text-[9px] uppercase tracking-wider text-[#FB7185]">
                               Heard{msg.sttEngine ? ` · ${msg.sttEngine}` : ''}
                             </span>
                           )}
-                          <div className="max-w-[90%] rounded-2xl border border-sky-400/25 bg-sky-400/15 px-3 py-1.5 text-xs text-sky-50">
+                          <div className="max-w-[90%] rounded-[8px] border border-[var(--app-border-strong)] bg-[#E11D48]/14 px-3 py-1.5 text-xs text-[var(--app-text)]">
                             {msg.content}
                           </div>
                         </div>
                       ) : (
                         <div key={msg.id} className="space-y-1">
                           {msg.error && (
-                            <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-200">
+                            <div className="rounded-[6px] border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-200">
                               {msg.error}
                             </div>
                           )}
                           {msg.content ? (
                             <MarkdownRenderer content={msg.content} compact />
                           ) : (
-                            <div className="font-mono text-[11px] text-sky-300/80">
+                            <div className="font-mono text-[11px] text-[#FB7185]">
                               Thinking…
                             </div>
                           )}
@@ -1615,14 +1633,14 @@ export const WidgetOverlay: React.FC = () => {
                   </div>
                 )}
 
-                <div className="mt-2 flex items-center justify-between border-t border-sky-400/10 pt-2 text-[11px] text-slate-400">
+                <div className="mt-2 flex items-center justify-between border-t border-[var(--app-border)] pt-2 text-[11px] text-slate-400">
                   <div className="flex items-center gap-1.5">
                     {speaking || widgetState.streaming ? (
                       <>
                         <button
                           type="button"
                           onClick={() => interruptAssistantAndListen()}
-                          className="inline-flex items-center gap-1 rounded-full bg-sky-400/20 px-2 py-0.5 text-sky-200 hover:bg-sky-400/30"
+                          className="inline-flex items-center gap-1 rounded-full bg-[#E11D48]/18 px-2 py-0.5 text-[#FECDD3] hover:bg-[#E11D48]/28"
                         >
                           <Mic className="h-2.5 w-2.5" />
                           <span>Interrupt &amp; Speak</span>
@@ -1647,7 +1665,7 @@ export const WidgetOverlay: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => speakerRef.current?.speakAll(replyContent)}
-                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 hover:bg-sky-400/15 hover:text-sky-200"
+                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 hover:bg-[#E11D48]/14 hover:text-[#FECDD3]"
                         >
                           <Volume2 className="h-3 w-3" />
                           <span>Replay</span>
@@ -1659,7 +1677,7 @@ export const WidgetOverlay: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => void startVoiceListening()}
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sky-300 hover:bg-sky-400/15"
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[#FB7185] hover:bg-[#E11D48]/14"
                       >
                         <Mic className="h-3 w-3" />
                         <span>Ask again</span>
@@ -1672,7 +1690,7 @@ export const WidgetOverlay: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => void handleCopyReply()}
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 hover:bg-sky-400/15 hover:text-sky-200"
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 hover:bg-[#E11D48]/14 hover:text-[#FECDD3]"
                       >
                         {copiedReply ? (
                           <Check className="h-3 w-3 text-emerald-400" />
@@ -1690,7 +1708,7 @@ export const WidgetOverlay: React.FC = () => {
                         setStatusError(null)
                       }}
                       title="Hide reply"
-                      className="rounded-full p-0.5 hover:bg-sky-400/15 hover:text-slate-200"
+                      className="rounded-full p-0.5 hover:bg-[#E11D48]/14 hover:text-slate-200"
                     >
                       <X className="h-3 w-3" />
                     </button>

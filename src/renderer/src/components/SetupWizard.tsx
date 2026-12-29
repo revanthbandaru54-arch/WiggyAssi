@@ -196,7 +196,7 @@ export const SetupWizard: React.FC = () => {
         : 'Recommended for your PC: Whisper Base (Fast · 142 MB)'
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#07080F] text-slate-100 select-none">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#121116] text-slate-100 select-none">
       {/* Layered Cyber-Studio Aurora Backdrop */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
@@ -226,7 +226,7 @@ export const SetupWizard: React.FC = () => {
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-sky-400/40 bg-gradient-to-br from-indigo-500/30 to-sky-500/20 shadow-[0_0_20px_rgba(56,189,248,0.28)]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-[4px] border border-[#E11D48]/45 bg-gradient-to-br from-[#E11D48]/30 to-sky-500/20 shadow-[0_0_20px_rgba(56,189,248,0.28)]">
             <svg viewBox="0 0 32 32" className="h-5 w-5" aria-hidden="true">
               <path
                 d="M7 11L11.5 22L16 14.5L20.5 22L25 11"
@@ -242,7 +242,7 @@ export const SetupWizard: React.FC = () => {
             <div className="text-xs font-semibold tracking-wide text-white">
               WiggyAssi Studio Setup
             </div>
-            <div className="font-mono text-[10px] text-sky-300/80">
+            <div className="font-mono text-[10px] text-[#FB7185]">
               v2.3.0 · Offline-Ready AI Installer
             </div>
           </div>
@@ -261,7 +261,7 @@ export const SetupWizard: React.FC = () => {
                 key={label}
                 className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition ${
                   active
-                    ? 'bg-gradient-to-r from-indigo-500 to-sky-500 text-white shadow-[0_0_16px_rgba(99,102,241,0.45)]'
+                    ? 'bg-gradient-to-r from-[#E11D48] to-sky-500 text-white shadow-[0_0_16px_rgba(99,102,241,0.45)]'
                     : done
                       ? 'text-emerald-300'
                       : 'text-slate-400'
@@ -306,7 +306,7 @@ export const SetupWizard: React.FC = () => {
           <div className="my-auto flex flex-col items-center text-center space-y-6">
             {/* Glowing Cyber-Crest Emblem */}
             <div className="relative flex h-24 w-24 items-center justify-center">
-              <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-indigo-500 via-sky-400 to-emerald-400 opacity-35 blur-2xl animate-pulse" />
+              <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-[#E11D48] via-rose-500 to-orange-500 opacity-30 blur-2xl animate-pulse" />
               <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl border border-sky-300/40 bg-[#0D1120]/90 shadow-[0_0_40px_rgba(56,189,248,0.28)]">
                 <svg viewBox="0 0 64 64" className="h-12 w-12" aria-hidden="true">
                   <circle
@@ -332,15 +332,15 @@ export const SetupWizard: React.FC = () => {
             </div>
 
             <div className="space-y-2 max-w-xl">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-[11px] font-medium text-sky-200">
-                <Sparkles className="h-3.5 w-3.5 text-sky-300" />
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FB7185]/30 bg-[#E11D48]/10 px-3 py-1 text-[11px] font-medium text-[#FECDD3]">
+                <Sparkles className="h-3.5 w-3.5 text-[#FB7185]" />
                 <span>
                   {setupState?.fromInstaller
                     ? 'Installation Complete · Finalizing Your AI Engines'
                     : 'Interactive On-Device AI & Voice Setup'}
                 </span>
               </div>
-              <h1 className="bg-gradient-to-r from-white via-sky-100 to-indigo-200 bg-clip-text text-3xl font-bold tracking-tight text-transparent">
+              <h1 className="bg-gradient-to-r from-white via-rose-100 to-rose-300 bg-clip-text text-3xl font-bold tracking-tight text-transparent">
                 Welcome to WiggyAssi Studio
               </h1>
               <p className="text-sm leading-relaxed text-slate-300/90">
@@ -351,10 +351,10 @@ export const SetupWizard: React.FC = () => {
 
             {/* Hardware Scan Cards */}
             <div className="grid w-full max-w-3xl grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left backdrop-blur-md">
+              <div className="rounded-[6px] border border-white/10 bg-white/[0.04] p-4 text-left backdrop-blur-md">
                 <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-400">
                   <span>Processor</span>
-                  <Cpu className="h-4 w-4 text-sky-400" />
+                  <Cpu className="h-4 w-4 text-[#E11D48]" />
                 </div>
                 <div className="mt-2 text-lg font-semibold text-white">
                   {setupState?.cpuCount ?? '—'} Threads
@@ -364,10 +364,10 @@ export const SetupWizard: React.FC = () => {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left backdrop-blur-md">
+              <div className="rounded-[6px] border border-white/10 bg-white/[0.04] p-4 text-left backdrop-blur-md">
                 <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-400">
                   <span>System Memory</span>
-                  <HardDrive className="h-4 w-4 text-indigo-400" />
+                  <HardDrive className="h-4 w-4 text-[#FB7185]" />
                 </div>
                 <div className="mt-2 text-lg font-semibold text-white">
                   {setupState?.totalRamGb ?? '—'} GB RAM
@@ -377,7 +377,7 @@ export const SetupWizard: React.FC = () => {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left backdrop-blur-md">
+              <div className="rounded-[6px] border border-white/10 bg-white/[0.04] p-4 text-left backdrop-blur-md">
                 <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-400">
                   <span>Local Engines</span>
                   <Zap className="h-4 w-4 text-emerald-400" />
@@ -398,7 +398,7 @@ export const SetupWizard: React.FC = () => {
                         eng.ok
                           ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
                           : eng.online
-                            ? 'border-sky-400/30 bg-sky-500/15 text-sky-200'
+                            ? 'border-[var(--app-border-strong)] bg-sky-500/15 text-[#FECDD3]'
                             : 'border-white/10 bg-white/5 text-slate-400'
                       }`}
                     >
@@ -426,12 +426,12 @@ export const SetupWizard: React.FC = () => {
               </h2>
               <p className="text-xs text-slate-400">
                 Select the speech recognition tier to download from the internet.
-                <strong className="text-sky-200"> Studio Pro</strong> is recommended for Telugu, Hindi &amp; English.
+                <strong className="text-[#FECDD3]"> Studio Pro</strong> is recommended for Telugu, Hindi &amp; English.
               </p>
             </div>
 
             {errorMsg && (
-              <div className="mx-auto max-w-3xl rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">
+              <div className="mx-auto max-w-3xl rounded-[4px] border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">
                 {errorMsg}
               </div>
             )}
@@ -448,9 +448,9 @@ export const SetupWizard: React.FC = () => {
                       setErrorMsg(null)
                       setSelectedTier(m.id)
                     }}
-                    className={`relative rounded-2xl border p-3.5 text-left backdrop-blur-md transition ${
+                    className={`relative rounded-[6px] border p-3.5 text-left backdrop-blur-md transition ${
                       selected
-                        ? 'border-sky-400/80 bg-gradient-to-br from-indigo-500/20 via-sky-500/10 to-transparent shadow-[0_0_28px_rgba(56,189,248,0.22)]'
+                        ? 'border-[#E11D48] bg-gradient-to-br from-[#E11D48]/20 via-rose-500/10 to-transparent shadow-[0_0_24px_rgba(225,29,72,0.22)]'
                         : 'border-white/10 bg-white/[0.035] hover:border-white/25 hover:bg-white/[0.06]'
                     } disabled:opacity-60`}
                   >
@@ -460,7 +460,7 @@ export const SetupWizard: React.FC = () => {
                           <span className="whitespace-nowrap text-[13px] font-semibold text-white">
                             {m.name}
                           </span>
-                          <span className="shrink-0 whitespace-nowrap rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[9.5px] text-sky-200">
+                          <span className="shrink-0 whitespace-nowrap rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[9.5px] text-[#FECDD3]">
                             {m.tierLabel}
                           </span>
                         </div>
@@ -471,7 +471,7 @@ export const SetupWizard: React.FC = () => {
                           m.installed
                             ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
                             : m.recommended
-                              ? 'border-sky-400/40 bg-sky-500/15 text-sky-200'
+                              ? 'border-[#E11D48]/45 bg-sky-500/15 text-[#FECDD3]'
                               : 'border-white/15 bg-white/5 text-slate-300'
                         }`}
                       >
@@ -491,7 +491,7 @@ export const SetupWizard: React.FC = () => {
                         </div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300"
+                            className="h-full rounded-full bg-gradient-to-r from-[#E11D48] to-orange-400"
                             style={{ width: `${m.speedScore}%` }}
                           />
                         </div>
@@ -503,7 +503,7 @@ export const SetupWizard: React.FC = () => {
                         </div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-emerald-400"
+                            className="h-full rounded-full bg-gradient-to-r from-[#FB7185] to-emerald-400"
                             style={{ width: `${m.accuracyScore}%` }}
                           />
                         </div>
@@ -513,7 +513,7 @@ export const SetupWizard: React.FC = () => {
                     <div className="mt-2.5 flex items-center justify-between border-t border-white/10 pt-1.5 font-mono text-[10px] text-slate-400">
                       <span>{m.sizeMb} MB · {m.ramGb} GB RAM</span>
                       {m.recommended && (
-                        <span className="font-semibold text-sky-300">★ Recommended</span>
+                        <span className="font-semibold text-[#FB7185]">★ Recommended</span>
                       )}
                     </div>
                   </button>
@@ -527,14 +527,14 @@ export const SetupWizard: React.FC = () => {
                 type="button"
                 disabled={downloading}
                 onClick={() => setSelectedTier('cloud')}
-                className={`flex w-full items-center justify-between rounded-2xl border px-4 py-2.5 text-left transition ${
+                className={`flex w-full items-center justify-between rounded-[6px] border px-4 py-2.5 text-left transition ${
                   selectedTier === 'cloud'
-                    ? 'border-sky-400/80 bg-indigo-500/15'
+                    ? 'border-[#E11D48] bg-[#E11D48]/15'
                     : 'border-white/10 bg-white/[0.03] hover:border-white/25'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <Cloud className="h-4 w-4 text-sky-300" />
+                  <Cloud className="h-4 w-4 text-[#FB7185]" />
                   <div>
                     <div className="text-xs font-semibold text-white">
                       Cloud STT Only (Skip On-Device Whisper)
@@ -550,13 +550,13 @@ export const SetupWizard: React.FC = () => {
 
             {/* Live Download Progress Panel */}
             {downloading && progress && (
-              <div className="mx-auto max-w-3xl rounded-2xl border border-sky-400/40 bg-[#0C1224]/90 p-4 shadow-[0_0_24px_rgba(56,189,248,0.2)]">
+              <div className="mx-auto max-w-3xl rounded-[6px] border border-[#E11D48]/45 bg-[#0C1224]/90 p-4 shadow-[0_0_24px_rgba(56,189,248,0.2)]">
                 <div className="mb-2 flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-2 font-medium text-sky-100">
-                    <Download className="h-4 w-4 animate-bounce text-sky-400" />
+                  <span className="inline-flex items-center gap-2 font-medium text-[var(--app-text)]">
+                    <Download className="h-4 w-4 animate-bounce text-[#E11D48]" />
                     {progress.stage || `Downloading ${chosenModel?.name ?? selectedTier}…`}
                   </span>
-                  <div className="flex items-center gap-3 font-mono text-[11px] text-sky-200">
+                  <div className="flex items-center gap-3 font-mono text-[11px] text-[#FECDD3]">
                     <span>
                       {(progress.receivedBytes / 1048576).toFixed(0)} /{' '}
                       {(progress.totalBytes / 1048576).toFixed(0)} MB
@@ -573,7 +573,7 @@ export const SetupWizard: React.FC = () => {
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 transition-all duration-150"
+                    className="h-full rounded-full bg-gradient-to-r from-[#E11D48] via-rose-500 to-orange-400 transition-all duration-150"
                     style={{ width: `${progress.percent}%` }}
                   />
                 </div>
@@ -593,10 +593,10 @@ export const SetupWizard: React.FC = () => {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 space-y-4 backdrop-blur-md">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.04] p-5 space-y-4 backdrop-blur-md">
               <div>
                 <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-white">
-                  <Languages className="h-4 w-4 text-sky-400" />
+                  <Languages className="h-4 w-4 text-[#E11D48]" />
                   Default Conversation Language
                 </div>
                 <div className="grid grid-cols-4 gap-2">
@@ -612,9 +612,9 @@ export const SetupWizard: React.FC = () => {
                       key={opt.id}
                       type="button"
                       onClick={() => void updateAppearance({ languageMode: opt.id })}
-                      className={`rounded-xl border py-2 text-xs font-medium transition ${
+                      className={`rounded-[4px] border py-2 text-xs font-medium transition ${
                         config.appearance.languageMode === opt.id
-                          ? 'border-sky-400/70 bg-gradient-to-r from-indigo-500/25 to-sky-500/20 text-white'
+                          ? 'border-[#E11D48] bg-gradient-to-r from-[#E11D48]/25 to-rose-600/20 text-white'
                           : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25'
                       }`}
                     >
@@ -631,7 +631,7 @@ export const SetupWizard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleTestVoice('en')}
-                      className="inline-flex items-center gap-1 rounded-md border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] text-sky-200 hover:bg-sky-500/20"
+                      className="inline-flex items-center gap-1 rounded-md border border-[var(--app-border-strong)] bg-sky-500/10 px-2 py-0.5 text-[10px] text-[#FECDD3] hover:bg-sky-500/20"
                     >
                       <Volume2 className="h-3 w-3" />
                       <span>{testingLang === 'en' ? 'Stop' : 'Test'}</span>
@@ -640,7 +640,7 @@ export const SetupWizard: React.FC = () => {
                   <select
                     value={config.appearance.englishVoiceId ?? 'auto'}
                     onChange={(e) => void updateAppearance({ englishVoiceId: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#0D1120] px-3 py-2 text-xs text-white outline-none"
+                    className="w-full rounded-[4px] border border-white/15 bg-[#0D1120] px-3 py-2 text-xs text-white outline-none"
                   >
                     <option value="auto">Auto (Follow Character)</option>
                     {englishVoices.map((v) => (
@@ -666,7 +666,7 @@ export const SetupWizard: React.FC = () => {
                   <select
                     value={config.appearance.teluguVoiceId}
                     onChange={(e) => void updateAppearance({ teluguVoiceId: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#0D1120] px-3 py-2 text-xs text-white outline-none"
+                    className="w-full rounded-[4px] border border-white/15 bg-[#0D1120] px-3 py-2 text-xs text-white outline-none"
                   >
                     <option value="venkatesh">Venkatesh · Native Telugu Male</option>
                     <option value="padmavathi">Padmavathi · Native Telugu Female</option>
@@ -682,7 +682,7 @@ export const SetupWizard: React.FC = () => {
                       focusSafeOverlay: !config.appearance.focusSafeOverlay
                     })
                   }
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-left"
+                  className="flex items-center justify-between rounded-[4px] border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-left"
                 >
                   <div className="flex items-center gap-2.5">
                     <ShieldCheck className="h-4 w-4 text-emerald-400" />
@@ -707,10 +707,10 @@ export const SetupWizard: React.FC = () => {
                   onClick={() =>
                     void updateAppearance({ launchAtLogin: !config.appearance.launchAtLogin })
                   }
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-left"
+                  className="flex items-center justify-between rounded-[4px] border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-left"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Power className="h-4 w-4 text-sky-400" />
+                    <Power className="h-4 w-4 text-[#E11D48]" />
                     <div>
                       <div className="text-xs font-medium text-white">Launch at Startup</div>
                       <div className="text-[10px] text-slate-400">Ready in Windows tray</div>
@@ -719,7 +719,7 @@ export const SetupWizard: React.FC = () => {
                   <span
                     className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
                       config.appearance.launchAtLogin
-                        ? 'bg-sky-500/20 text-sky-300'
+                        ? 'bg-sky-500/20 text-[#FB7185]'
                         : 'bg-white/10 text-slate-400'
                     }`}
                   >
@@ -759,7 +759,7 @@ export const SetupWizard: React.FC = () => {
               ].map((chip) => (
                 <span
                   key={chip}
-                  className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 font-mono text-[11px] text-sky-100"
+                  className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 font-mono text-[11px] text-[var(--app-text)]"
                 >
                   {chip}
                 </span>
@@ -774,9 +774,9 @@ export const SetupWizard: React.FC = () => {
               ].map((s) => (
                 <div
                   key={s.label}
-                  className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-center"
+                  className="rounded-[6px] border border-white/10 bg-white/[0.04] p-3 text-center"
                 >
-                  <kbd className="inline-block rounded-lg border border-sky-400/30 bg-sky-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-sky-200">
+                  <kbd className="inline-block rounded-lg border border-[var(--app-border-strong)] bg-sky-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-[#FECDD3]">
                     {s.key}
                   </kbd>
                   <div className="mt-1.5 text-[11px] text-slate-400">{s.label}</div>
@@ -789,7 +789,7 @@ export const SetupWizard: React.FC = () => {
                 type="checkbox"
                 checked={launchOverlay}
                 onChange={(e) => setLaunchOverlay(e.target.checked)}
-                className="h-4 w-4 rounded accent-sky-400"
+                className="h-4 w-4 rounded accent-[#E11D48]"
               />
               <span>Summon floating companion overlay right after launch</span>
             </label>
@@ -805,7 +805,7 @@ export const SetupWizard: React.FC = () => {
               type="button"
               disabled={downloading}
               onClick={() => setStep((s) => Math.max(0, s - 1) as WizardStep)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10 disabled:opacity-40"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back</span>
@@ -826,7 +826,7 @@ export const SetupWizard: React.FC = () => {
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-sky-500 to-cyan-400 px-5 py-2.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.4)] transition hover:brightness-110"
+              className="inline-flex items-center gap-2 rounded-[4px] bg-gradient-to-r from-[#E11D48] via-sky-500 to-cyan-400 px-5 py-2.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.4)] transition hover:brightness-110"
             >
               <span>Configure Setup</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -838,7 +838,7 @@ export const SetupWizard: React.FC = () => {
               type="button"
               disabled={downloading}
               onClick={() => void handleTierAction()}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-sky-500 to-cyan-400 px-5 py-2.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.4)] transition hover:brightness-110 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-[4px] bg-gradient-to-r from-[#E11D48] via-sky-500 to-cyan-400 px-5 py-2.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.4)] transition hover:brightness-110 disabled:opacity-50"
             >
               {selectedTier === 'cloud' || (chosenModel?.installed && setupState?.whisperBinaryReady) ? (
                 <>
@@ -859,7 +859,7 @@ export const SetupWizard: React.FC = () => {
             <button
               type="button"
               onClick={() => setStep(3)}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-sky-500 to-cyan-400 px-5 py-2.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.4)] transition hover:brightness-110"
+              className="inline-flex items-center gap-2 rounded-[4px] bg-gradient-to-r from-[#E11D48] via-sky-500 to-cyan-400 px-5 py-2.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.4)] transition hover:brightness-110"
             >
               <span>Continue</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -870,7 +870,7 @@ export const SetupWizard: React.FC = () => {
             <button
               type="button"
               onClick={() => void handleFinish()}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 via-sky-500 to-indigo-500 px-6 py-2.5 text-xs font-semibold text-white shadow-[0_0_28px_rgba(16,185,129,0.45)] transition hover:brightness-110"
+              className="inline-flex items-center gap-2 rounded-[4px] bg-gradient-to-r from-emerald-500 via-sky-500 to-[#E11D48] px-6 py-2.5 text-xs font-semibold text-white shadow-[0_0_28px_rgba(16,185,129,0.45)] transition hover:brightness-110"
             >
               <Sparkles className="h-3.5 w-3.5" />
               <span>Launch WiggyAssi Command Center</span>

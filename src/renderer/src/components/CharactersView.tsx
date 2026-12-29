@@ -31,14 +31,16 @@ interface CharactersViewProps {
 }
 
 const ARCHETYPE_OPTIONS: Array<{ id: BaseArchetype; label: string }> = [
-  { id: 'spidey', label: 'Spidey (Web-Slinger)' },
+  { id: 'spidey', label: 'Spidey (Classic Retro)' },
+  { id: 'spidey-drop', label: 'Spidey · Web-Drop (Inverted Skin)' },
+  { id: 'dexter', label: 'Dexter (Orbital Mecha-Bot)' },
   { id: 'doom', label: 'Dr. Doom (Armored Sovereign)' },
   { id: 'jarvis', label: 'J.A.R.V.I.S. Core (Holo Orb)' },
   { id: 'nova', label: 'Nova (Cyber Droid)' },
   { id: 'aegis', label: 'Aegis (Modern Industrial Core)' }
 ]
 
-const ACCENT_PRESETS = ['#38BDF8', '#22C55E', '#EF4444', '#60A5FA', '#F59E0B']
+const ACCENT_PRESETS = ['#E11D48', '#22D3EE', '#22C55E', '#38BDF8', '#F59E0B']
 
 export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved }) => {
   const [voicePack, setVoicePack] = useState<VoicePackStatus>({
@@ -46,6 +48,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
     voices: []
   })
   const [previewModes, setPreviewModes] = useState<Record<string, CharacterAnimMode>>({})
+  const [previewDropCounts, setPreviewDropCounts] = useState<Record<string, number>>({})
   const [speakingCardId, setSpeakingCardId] = useState<string | null>(null)
   const [speakingLevel, setSpeakingLevel] = useState(0)
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
@@ -239,26 +242,26 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
   )
 
   return (
-    <div className="h-full overflow-y-auto p-6">
-      <div className="mx-auto max-w-5xl space-y-6">
+    <div className="adrenalin-canvas h-full overflow-y-auto p-5">
+      <div className="mx-auto max-w-6xl space-y-5">
         {/* Top Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-slate-100">
+            <h2 className="text-lg font-semibold tracking-tight text-[var(--app-text)]">
               Characters &amp; Open-Source Neural Voices
             </h2>
-            <p className="text-xs text-slate-400">
-              Select your floating 3D companion, customize their Piper neural voice &amp; DSP
-              chain, or create new characters.
+            <p className="mt-0.5 text-[12.5px] text-[var(--app-text-secondary)]">
+              Select your floating 3D companion, switch Spider-Man skins, customize Piper neural
+              voices &amp; DSP chains, or create new characters.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] ${
+              className={`inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-1 text-[11px] ${
                 voicePack.piperReady
-                  ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300'
-                  : 'border-amber-400/30 bg-amber-500/10 text-amber-200'
+                  ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                  : 'border-amber-500/35 bg-amber-500/10 text-amber-200'
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -272,7 +275,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
             <button
               type="button"
               onClick={() => setShowBuilder((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-400 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-300"
+              className="adrenalin-btn-primary inline-flex items-center gap-1.5 rounded-[6px] px-4 py-2 text-[12.5px] font-semibold"
             >
               <UserPlus className="h-3.5 w-3.5" />
               <span>{showBuilder ? 'Close Builder' : 'Add Custom Character'}</span>
@@ -281,16 +284,16 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
         </div>
 
         {/* Persona Prompt Toggle */}
-        <div className="hud-panel-solid flex items-center justify-between rounded-2xl px-5 py-3.5">
+        <div className="adrenalin-card flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <Sparkles className="h-4 w-4 text-sky-400" />
+            <Sparkles className="h-4 w-4 text-[#E11D48]" />
             <div>
-              <div className="text-xs font-semibold text-slate-100">
+              <div className="text-xs font-semibold text-[var(--app-text)]">
                 Speak &amp; Respond in Character Persona
               </div>
-              <div className="text-[11px] text-slate-400">
-                Automatically applies the active character’s personality prompt (e.g., witty Spidey
-                or commanding Dr. Doom) to replies.
+              <div className="text-[11px] text-[var(--app-text-secondary)]">
+                Automatically applies the active character’s personality prompt (e.g., witty Spidey,
+                analytical Dexter, or commanding Dr. Doom) to replies.
               </div>
             </div>
           </div>
@@ -303,13 +306,13 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                 })
                 .then((res) => onSaved(res.config))
             }
-            className={`relative h-6 w-11 rounded-full transition ${
-              config.appearance.useCharacterPersona ? 'bg-sky-400' : 'bg-slate-700'
+            className={`relative h-[18px] w-9 rounded-full transition-colors ${
+              config.appearance.useCharacterPersona ? 'bg-[#E11D48]' : 'bg-[var(--app-border-strong)]'
             }`}
           >
             <span
-              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-slate-950 transition-transform ${
-                config.appearance.useCharacterPersona ? 'translate-x-5' : 'translate-x-0'
+              className={`absolute top-[2px] left-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-transform ${
+                config.appearance.useCharacterPersona ? 'translate-x-[18px]' : 'translate-x-0'
               }`}
             />
           </button>
@@ -317,10 +320,10 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
 
         {notice && (
           <div
-            className={`rounded-xl border px-4 py-2.5 text-xs ${
+            className={`rounded-[4px] border px-4 py-2 text-xs ${
               notice.ok
-                ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200'
-                : 'border-rose-400/35 bg-rose-500/10 text-rose-200'
+                ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
+                : 'border-rose-500/35 bg-rose-500/10 text-rose-200'
             }`}
           >
             {notice.text}
@@ -331,47 +334,53 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
         {showBuilder && (
           <form
             onSubmit={(e) => void handleCreateCharacter(e)}
-            className="hud-panel-solid rounded-2xl border-sky-400/35 p-5 space-y-4"
+            className="adrenalin-card border-[#E11D48]/50 p-4 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-sky-200">
+              <h3 className="text-sm font-semibold text-[var(--app-text)]">
                 Create Custom 3D Character
               </h3>
-              <span className="text-[11px] text-slate-400">
-                Uses local retro 3D rig + open-source Piper neural voice
+              <span className="text-[11px] text-[var(--app-text-muted)]">
+                Uses local 3D rig + open-source Piper neural voice
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs text-slate-400">Character Name</label>
+                <label className="mb-1 block text-[11px] text-[var(--app-text-secondary)]">
+                  Character Name
+                </label>
                 <input
                   type="text"
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="e.g. Iron Sovereign"
-                  className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                  className="w-full rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-3 py-1.5 text-xs text-[var(--app-text)] outline-none focus:border-[#E11D48]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs text-slate-400">Title / Subtitle</label>
+                <label className="mb-1 block text-[11px] text-[var(--app-text-secondary)]">
+                  Title / Subtitle
+                </label>
                 <input
                   type="text"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g. Arcane Strategist"
-                  className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                  className="w-full rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-3 py-1.5 text-xs text-[var(--app-text)] outline-none focus:border-[#E11D48]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs text-slate-400">3D Model Archetype</label>
+                <label className="mb-1 block text-[11px] text-[var(--app-text-secondary)]">
+                  3D Model Archetype
+                </label>
                 <select
                   value={newArchetype}
                   onChange={(e) => setNewArchetype(e.target.value as BaseArchetype)}
-                  className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                  className="w-full rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-3 py-1.5 text-xs text-[var(--app-text)] outline-none focus:border-[#E11D48]"
                 >
                   {ARCHETYPE_OPTIONS.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -382,11 +391,13 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
               </div>
 
               <div>
-                <label className="mb-1 block text-xs text-slate-400">Neural Voice</label>
+                <label className="mb-1 block text-[11px] text-[var(--app-text-secondary)]">
+                  Neural Voice
+                </label>
                 <select
                   value={newVoiceId}
                   onChange={(e) => setNewVoiceId(e.target.value)}
-                  className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                  className="w-full rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-3 py-1.5 text-xs text-[var(--app-text)] outline-none focus:border-[#E11D48]"
                 >
                   {voicePack.voices.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -397,11 +408,13 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
               </div>
 
               <div>
-                <label className="mb-1 block text-xs text-slate-400">Voice DSP Filter</label>
+                <label className="mb-1 block text-[11px] text-[var(--app-text-secondary)]">
+                  Voice DSP Filter
+                </label>
                 <select
                   value={newDspPreset}
                   onChange={(e) => setNewDspPreset(e.target.value as DspPresetId)}
-                  className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                  className="w-full rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-3 py-1.5 text-xs text-[var(--app-text)] outline-none focus:border-[#E11D48]"
                 >
                   {Object.values(DSP_PRESETS).map((dsp) => (
                     <option key={dsp.id} value={dsp.id}>
@@ -412,9 +425,9 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
               </div>
 
               <div>
-                <label className="mb-1 flex items-center justify-between text-xs text-slate-400">
+                <label className="mb-1 flex items-center justify-between text-[11px] text-[var(--app-text-secondary)]">
                   <span>Speech Speed</span>
-                  <span className="font-mono text-sky-300">{newRate.toFixed(2)}x</span>
+                  <span className="font-mono text-[#E11D48]">{newRate.toFixed(2)}x</span>
                 </label>
                 <input
                   type="range"
@@ -423,21 +436,21 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                   step={0.02}
                   value={newRate}
                   onChange={(e) => setNewRate(Number(e.target.value))}
-                  className="mt-2 w-full accent-sky-400"
+                  className="adrenalin-range mt-2 w-full"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs text-slate-400">Aura Color:</span>
+              <span className="text-xs text-[var(--app-text-secondary)]">Aura Color:</span>
               {ACCENT_PRESETS.map((hex) => (
                 <button
                   key={hex}
                   type="button"
                   onClick={() => setNewAccent(hex)}
                   style={{ backgroundColor: hex }}
-                  className={`h-5 w-5 rounded-full transition ${
-                    newAccent === hex ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0F141F]' : ''
+                  className={`h-5 w-5 rounded-[4px] transition ${
+                    newAccent === hex ? 'ring-2 ring-white ring-offset-2 ring-offset-[#18181D]' : ''
                   }`}
                 />
               ))}
@@ -445,7 +458,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs text-slate-400">
+                <label className="mb-1 block text-[11px] text-[var(--app-text-secondary)]">
                   Character Persona Prompt
                 </label>
                 <input
@@ -453,16 +466,18 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                   value={newPersona}
                   onChange={(e) => setNewPersona(e.target.value)}
                   placeholder="Tone & style instructions for AI responses…"
-                  className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                  className="w-full rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-3 py-1.5 text-xs text-[var(--app-text)] outline-none focus:border-[#E11D48]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-slate-400">Sample Voice Line</label>
+                <label className="mb-1 block text-[11px] text-[var(--app-text-secondary)]">
+                  Sample Voice Line
+                </label>
                 <input
                   type="text"
                   value={newSample}
                   onChange={(e) => setNewSample(e.target.value)}
-                  className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                  className="w-full rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-3 py-1.5 text-xs text-[var(--app-text)] outline-none focus:border-[#E11D48]"
                 />
               </div>
             </div>
@@ -471,14 +486,14 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
               <button
                 type="button"
                 onClick={() => setShowBuilder(false)}
-                className="rounded-xl border border-sky-400/20 px-4 py-2 text-xs text-slate-300 hover:bg-sky-400/10"
+                className="rounded-[4px] border border-[var(--app-border-strong)] px-4 py-1.5 text-xs text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={!newName.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-300 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#E11D48] px-4 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-40"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Create &amp; Select</span>
@@ -488,7 +503,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
         )}
 
         {/* Character Selection Grid */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {allCharacters.map((char) => {
             const resolved = resolveCharacter(
               char.id,
@@ -500,23 +515,25 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
             const cardAnimMode: CharacterAnimMode = isSpeakingThis
               ? 'speaking'
               : previewModes[char.id] ?? 'idle'
+            const supportsDrop =
+              resolved.archetype === 'spidey-drop' || resolved.archetype === 'dexter'
 
             return (
               <div
                 key={char.id}
-                className={`hud-panel-solid flex flex-col justify-between rounded-2xl p-4 transition ${
+                className={`adrenalin-card flex flex-col justify-between p-4 transition ${
                   isSelected
-                    ? 'border-sky-400/60 shadow-[0_0_26px_rgba(56,189,248,0.14)]'
-                    : 'hover:border-sky-400/30'
+                    ? 'border-[#E11D48] shadow-[0_0_0_1px_rgba(225,29,72,0.4)]'
+                    : 'hover:border-[var(--app-border-strong)]'
                 }`}
               >
                 <div className="flex gap-4">
                   {/* Live 3D Character Preview */}
                   <div className="flex flex-col items-center gap-2 shrink-0">
-                    <div className="relative flex items-center justify-center rounded-2xl border border-sky-400/15 bg-[#080B12] p-1.5">
+                    <div className="relative flex h-[156px] w-[142px] items-center justify-center overflow-hidden rounded-[6px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] p-1">
                       <div
-                        style={{ backgroundColor: `${resolved.accentHex}28` }}
-                        className="pointer-events-none absolute inset-3 rounded-full blur-xl"
+                        style={{ backgroundColor: `${resolved.accentHex}24` }}
+                        className="pointer-events-none absolute inset-4 rounded-full blur-xl"
                       />
                       <Character3D
                         archetype={resolved.archetype}
@@ -526,12 +543,13 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                         speakingLevel={
                           isSpeakingThis ? speakingLevel : cardAnimMode === 'speaking' ? 0.55 : 0
                         }
+                        summonTrigger={previewDropCounts[char.id] ?? 0}
                         size="preview"
                       />
                     </div>
 
                     {/* Interactive Animation Tester Pills */}
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center justify-center gap-1">
                       {(['idle', 'listening', 'thinking', 'speaking'] as CharacterAnimMode[]).map(
                         (m) => (
                           <button
@@ -540,10 +558,10 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                             onClick={() =>
                               setPreviewModes((prev) => ({ ...prev, [char.id]: m }))
                             }
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] capitalize transition ${
+                            className={`rounded-[3px] px-1.5 py-0.5 text-[10px] capitalize transition ${
                               cardAnimMode === m
-                                ? 'bg-sky-400/20 text-sky-200'
-                                : 'text-slate-500 hover:text-slate-300'
+                                ? 'bg-[#E11D48]/20 text-[#FB7185] font-medium'
+                                : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                             }`}
                           >
                             {m === 'listening'
@@ -554,6 +572,21 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                           </button>
                         )
                       )}
+                      {supportsDrop && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewDropCounts((prev) => ({
+                              ...prev,
+                              [char.id]: (prev[char.id] ?? 0) + 1
+                            }))
+                          }
+                          title="Replay summon drop animation"
+                          className="rounded-[3px] border border-[#E11D48]/40 bg-[#E11D48]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#FB7185] transition hover:bg-[#E11D48]/25"
+                        >
+                          Drop
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -562,17 +595,22 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="text-sm font-semibold text-slate-100">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <h3 className="text-[15px] font-semibold text-[var(--app-text)]">
                               {resolved.name}
                             </h3>
+                            {resolved.skinLabel && (
+                              <span className="rounded-[3px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[var(--app-text-secondary)]">
+                                {resolved.skinLabel}
+                              </span>
+                            )}
                             {isSelected && (
-                              <span className="rounded-full bg-sky-400/20 px-2 py-0.5 text-[10px] font-medium text-sky-300">
+                              <span className="rounded-[3px] bg-[#E11D48] px-1.5 py-0.5 text-[9.5px] font-semibold text-white">
                                 Active
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] font-medium text-sky-300/85">
+                          <div className="mt-0.5 text-[11px] font-medium text-[var(--app-text-secondary)]">
                             {resolved.title}
                           </div>
                         </div>
@@ -582,14 +620,14 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                             type="button"
                             onClick={() => void handleDeleteCustomCharacter(char.id)}
                             title="Delete custom character"
-                            className="rounded-lg p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
+                            className="rounded-[4px] p-1 text-[var(--app-text-muted)] hover:bg-rose-500/15 hover:text-rose-300"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         )}
                       </div>
 
-                      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+                      <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--app-text-secondary)]">
                         {resolved.tagline}
                       </p>
                     </div>
@@ -597,7 +635,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                     {/* Per-Character Voice & DSP Selectors */}
                     <div className="mt-3 space-y-2">
                       <div>
-                        <label className="mb-1 block text-[10px] uppercase tracking-wider text-slate-500">
+                        <label className="mb-1 block text-[10px] uppercase tracking-wider text-[var(--app-text-muted)]">
                           Neural Voice
                         </label>
                         <select
@@ -605,7 +643,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                           onChange={(e) =>
                             void updateCharacterVoice(char.id, { voiceId: e.target.value })
                           }
-                          className="w-full rounded-lg border border-sky-400/15 bg-[#080B12] px-2.5 py-1.5 text-[11px] text-slate-200 outline-none focus:border-sky-400/45"
+                          className="w-full rounded-[5px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2.5 py-1.5 text-[12px] text-[var(--app-text)] outline-none focus:border-[#F43F5E]"
                         >
                           {voicePack.voices.map((v) => (
                             <option key={v.id} value={v.id}>
@@ -616,7 +654,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[10px] uppercase tracking-wider text-slate-500">
+                        <label className="mb-1 block text-[10.5px] font-medium uppercase tracking-wider text-[var(--app-text-muted)]">
                           Voice DSP Style
                         </label>
                         <select
@@ -626,7 +664,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                               dspPreset: e.target.value as DspPresetId
                             })
                           }
-                          className="w-full rounded-lg border border-sky-400/15 bg-[#080B12] px-2.5 py-1.5 text-[11px] text-slate-200 outline-none focus:border-sky-400/45"
+                          className="w-full rounded-[5px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2.5 py-1.5 text-[12px] text-[var(--app-text)] outline-none focus:border-[#F43F5E]"
                         >
                           {Object.values(DSP_PRESETS).map((dsp) => (
                             <option key={dsp.id} value={dsp.id}>
@@ -640,14 +678,14 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                 </div>
 
                 {/* Card Action Footer */}
-                <div className="mt-4 flex items-center justify-between border-t border-sky-400/10 pt-3">
+                <div className="mt-3.5 flex items-center justify-between border-t border-[var(--app-border)] pt-3">
                   <button
                     type="button"
                     onClick={() => handleTestVoice(resolved)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-xs transition ${
                       isSpeakingThis
-                        ? 'border-amber-400/40 bg-amber-500/15 text-amber-200'
-                        : 'border-sky-400/20 bg-[#080B12] text-slate-300 hover:border-sky-400/45 hover:text-sky-200'
+                        ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                        : 'border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]'
                     }`}
                   >
                     {isSpeakingThis ? (
@@ -657,7 +695,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                       </>
                     ) : (
                       <>
-                        <Volume2 className="h-3.5 w-3.5 text-sky-400" />
+                        <Volume2 className="h-3.5 w-3.5 text-[#E11D48]" />
                         <span>Test Voice</span>
                       </>
                     )}
@@ -666,10 +704,10 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                   <button
                     type="button"
                     onClick={() => void selectActiveCharacter(char.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-[6px] px-4 py-1.5 text-[12.5px] font-semibold transition ${
                       isSelected
-                        ? 'bg-sky-400/20 text-sky-200'
-                        : 'bg-sky-400 text-slate-950 hover:bg-sky-300'
+                        ? 'bg-[#F43F5E]/15 text-[#FB7185] border border-[#F43F5E]/40'
+                        : 'adrenalin-btn-primary'
                     }`}
                   >
                     {isSelected && <Check className="h-3.5 w-3.5" />}
@@ -682,16 +720,16 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
         </div>
 
         {/* Open-Source Voice Library (+ Import / + Download Public Domain Voices) */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-4">
+        <section className="adrenalin-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-slate-100">
+              <h3 className="text-sm font-semibold text-[var(--app-text)]">
                 Open-Source Voice Library
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--app-text-secondary)]">
                 All voices run 100% locally via Piper TTS (MIT). Import your own{' '}
-                <code className="font-mono text-sky-300">.onnx</code> +{' '}
-                <code className="font-mono text-sky-300">.onnx.json</code> or download extra
+                <code className="font-mono text-[#FB7185]">.onnx</code> +{' '}
+                <code className="font-mono text-[#FB7185]">.onnx.json</code> or download extra
                 Public Domain voices below.
               </p>
             </div>
@@ -700,7 +738,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
               type="button"
               disabled={importingVoice}
               onClick={() => void handleImportVoice()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-xs font-medium text-sky-200 transition hover:bg-sky-400/20 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#E11D48]/40 bg-[#E11D48]/12 px-3 py-1.5 text-xs font-medium text-[#FB7185] transition hover:bg-[#E11D48]/22 disabled:opacity-50"
             >
               {importingVoice ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -715,18 +753,20 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
             {voicePack.voices.map((v) => (
               <div
                 key={v.id}
-                className="flex items-center justify-between rounded-xl border border-sky-400/15 bg-[#080B12] px-3.5 py-2.5"
+                className="flex items-center justify-between rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3.5 py-2.5"
               >
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-medium text-slate-100">{v.label}</div>
-                  <div className="truncate font-mono text-[10px] text-slate-400">
+                  <div className="truncate text-xs font-medium text-[var(--app-text)]">
+                    {v.label}
+                  </div>
+                  <div className="truncate font-mono text-[10px] text-[var(--app-text-muted)]">
                     {v.modelFile} · <span className="text-emerald-400">{v.license}</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => handlePreviewRawVoice(v.id, v.label)}
-                  className="ml-2 rounded-lg border border-sky-400/20 px-2.5 py-1 text-[11px] text-sky-300 hover:bg-sky-400/15 shrink-0"
+                  className="ml-2 rounded-[4px] border border-[var(--app-border-strong)] px-2.5 py-1 text-[11px] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)] shrink-0"
                 >
                   Play
                 </button>
@@ -738,13 +778,13 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
               return (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between rounded-xl border border-dashed border-sky-400/20 bg-[#080B12]/70 px-3.5 py-2.5"
+                  className="flex items-center justify-between rounded-[4px] border border-dashed border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-3.5 py-2.5"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-xs font-medium text-slate-200">
+                    <div className="truncate text-xs font-medium text-[var(--app-text)]">
                       {item.label}
                     </div>
-                    <div className="truncate text-[10px] text-slate-400">
+                    <div className="truncate text-[10px] text-[var(--app-text-muted)]">
                       {item.description} · <span className="text-emerald-400">{item.license}</span>
                     </div>
                   </div>
@@ -752,7 +792,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({ config, onSaved 
                     type="button"
                     disabled={downloading}
                     onClick={() => void handleDownloadCatalogVoice(item.id)}
-                    className="ml-2 inline-flex items-center gap-1 rounded-lg bg-sky-400/20 px-2.5 py-1 text-[11px] font-medium text-sky-200 hover:bg-sky-400/30 disabled:opacity-50 shrink-0"
+                    className="ml-2 inline-flex items-center gap-1 rounded-[4px] bg-[#E11D48] px-2.5 py-1 text-[11px] font-medium text-white hover:brightness-110 disabled:opacity-50 shrink-0"
                   >
                     {downloading ? (
                       <Loader2 className="h-3 w-3 animate-spin" />

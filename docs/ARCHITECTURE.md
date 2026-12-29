@@ -1,6 +1,6 @@
 # WiggyAssi System Architecture
 
-WiggyAssi is structured as an isolated multi-process Electron desktop runtime pairing a **Siri-style voice-first floating 3D widget** with a **multi-provider HUD Dashboard**, backed by encrypted local secret storage, local neural TTS synthesis, and live streaming AI adapters.
+WiggyAssi is a multi-process Electron desktop runtime pairing a **Focus-Safe floating companion overlay** with the frameless **WiggyAssi Studio Dashboard** and **Interactive Setup Studio**, backed by encrypted local secret storage, warm neural TTS pooling, on-demand multilingual Whisper STT, and hybrid local/cloud AI routing.
 
 ---
 
@@ -8,84 +8,94 @@ WiggyAssi is structured as an isolated multi-process Electron desktop runtime pa
 
 ```mermaid
 flowchart LR
-  User["Desktop User (Voice, Hotkey Alt+Space / Ctrl+Shift+Space, Pointer Drag, Clipboard)"]
+  User["Desktop User (Voice, Global Hotkey, Esc, Pointer Drag, Clipboard)"]
 
   subgraph App["WiggyAssi Desktop Runtime"]
-    Overlay["Floating 3D Overlay Widget (Voice-First + Live Caption)"]
-    Dashboard["HUD Command Center & Settings Dashboard"]
+    Overlay["Floating Companion Overlay (Focus-Safe Voice-First + Live Captions)"]
+    Studio["WiggyAssi Studio Dashboard (Overview · Command Center · Local AI · Characters)"]
+    Setup["Interactive Setup Studio (#setup · Online Whisper Tier Picker)"]
     Core["Electron Main Process Service Layer"]
   end
 
   subgraph Local["Local Host Subsystems"]
-    Piper["Piper Neural TTS Engine (MIT) + Public Domain ONNX Voices"]
-    Ollama["Local Ollama Runtime (localhost:11434)"]
+    Piper["Piper Neural TTS (MIT) · Warm LRU Worker Pool (EN / TE / HI)"]
+    Whisper["whisper.cpp On-Demand STT (Base / Small / Large v3 Turbo / Full)"]
+    Llama["Built-in llama.cpp GGUF Server & Ollama Auto-Discovery"]
     DPAPI["Windows DPAPI (safeStorage Key Vault)"]
     SAPI["Windows System.Speech Offline Recognizer"]
-    OS["Windows Tray, Global Shortcuts & OS Telemetry"]
+    OS["Windows Tray, Global Shortcuts & Live System Telemetry"]
   end
 
   subgraph Cloud["Optional Cloud AI Endpoints"]
-    Gemini["Google Gemini API (Chat Streaming + Live STT)"]
+    Gemini["Google Gemini API (Streaming Chat + Multimodal STT)"]
     OpenAI["Custom OpenAI-Compatible API (Chat + /audio/transcriptions)"]
   end
 
-  User <-->|"Voice Mic, Live Transcript & Spoken Audio"| Overlay
-  User <-->|"Sessions, Character Studio & Provider Settings"| Dashboard
+  User <-->|"Voice Mic, Barge-In, Live Captions & Spoken Audio"| Overlay
+  User <-->|"Telemetry, Chat Sessions, Models & Settings"| Studio
+  User <-->|"First-Run Setup & Whisper Tier Download"| Setup
   Overlay <-->|"IPC Bridge"| Core
-  Dashboard <-->|"IPC Bridge"| Core
+  Studio <-->|"IPC Bridge"| Core
+  Setup <-->|"IPC Bridge"| Core
 
-  Core <-->|"WAV Synthesis via Stdin/Stdout"| Piper
-  Core <-->|"Local NDJSON Streaming"| Ollama
+  Core <-->|"JSON Stdin/Stdout WAV Synthesis"| Piper
+  Core <-->|"Local Multilingual Transcription"| Whisper
+  Core <-->|"Local NDJSON / OpenAI Streaming"| Llama
   Core <-->|"Encrypt / Decrypt API Keys"| DPAPI
   Core <-->|"Offline Dictation Fallback"| SAPI
-  Core <-->|"Window Positioning, Tray & Stats"| OS
+  Core <-->|"Window Bounds, Focus-Safe Tray & Stats"| OS
   Core <-->|"HTTPS SSE Stream & Verbatim Audio"| Gemini
-  Core <-->|"HTTPS SSE Stream & Whisper Audio"| OpenAI
+  Core <-->|"HTTPS SSE Stream & Audio"| OpenAI
 ```
 
 ---
 
-## 2. System Architecture Diagram (Process & Security Boundaries)
+## 2. Multi-Process Security & Component Architecture
 
 ```mermaid
 flowchart TD
   subgraph Renderer["Renderer Process (Chromium · contextIsolation: true · sandbox: true)"]
-    Widget["WidgetOverlay.tsx (Siri Voice Loop + Live Transcript + Per-Activation Thread)"]
-    Char3D["Character3D.tsx (Three.js 110x120 Retro Pixelated Viewport)"]
-    Recorder["VoiceRecorder (MediaRecorder + VAD + 950ms Live Snapshots)"]
-    Speaker["SpeechSpeaker (Chunker + Prefetch Queue + Web Audio DSP + Limiter)"]
-    Dash["Dashboard.tsx (Command Center, CharactersView, HistoryView, SettingsView, AppearanceView)"]
+    Widget["WidgetOverlay.tsx (Siri Voice Loop · Captions · Per-Activation Thread)"]
+    Companions["Character3D.tsx · SpideyWebDrop3D.tsx · DexterBot3D.tsx · AegisMascot.tsx"]
+    Recorder["VoiceRecorder & BargeInMonitor (VAD · Adaptive Echo Floor · Snapshots)"]
+    Speaker["SpeechSpeaker (Chunker · Prefetch · Web Audio Mastering · Captions)"]
+    Dash["Dashboard.tsx (PerformanceView · CommandCenterView · LocalModelsView · CharactersView · HistoryView · SettingsView · AppearanceView)"]
+    Wizard["SetupWizard.tsx (#setup)"]
   end
 
   Preload["Sandboxed Preload Bridge (src/preload/index.ts -> window.jarvisAPI)"]
 
   subgraph Main["Electron Main Process (Node.js Host Integration)"]
-    WinMgr["WindowManager (workArea Bounds, Pointer-Capture Drag, Blur Guard)"]
-    TrayMgr["TrayManager (Silent Resident Tray Menu & Lock/Unlock Toggle)"]
-    ProvMgr["ProviderManager (Gemini, Ollama, OpenAI-Compatible Adapters)"]
-    VoiceSvc["VoiceService (Abortable Partial/Final STT Router)"]
-    TtsSvc["TtsService (Concurrent Child Set -> Piper CLI Spawner)"]
+    WinMgr["WindowManager (WS_EX_NOACTIVATE Overlay · Frameless Studio & Setup · Dynamic Esc)"]
+    TrayMgr["TrayManager (Silent Resident Tray · Focus-Safe & Lock Toggles)"]
+    ProvMgr["ProviderManager (Hybrid Router: Gemini / llama.cpp / Ollama / Custom)"]
+    LocalMgr["LocalLlmManager (GGUF Catalog · Download Progress · Ollama Discovery)"]
+    VoiceSvc["VoiceService (Hybrid STT · On-Demand whisper.cpp Runtime & Models)"]
+    TtsSvc["TtsService (Warm LRU Piper Pool · Pre-Warm & Cancel)"]
     SessStore["SessionStore (Multi-Query Thread & JSON Persistence)"]
-    CfgStore["ConfigStore (DPAPI safeStorage Encryption & Schema Merge)"]
-    TelSvc["TelemetryService (CPU, RAM & Provider Latency Snapshot)"]
+    CfgStore["ConfigStore (DPAPI safeStorage · Schema Migrations)"]
+    TelSvc["TelemetryService (CPU, RAM & Provider Latency Snapshots)"]
   end
 
-  Widget --> Char3D
+  Widget --> Companions
   Widget --> Recorder
   Widget --> Speaker
   Widget <-->|"Typed IPC"| Preload
   Dash <-->|"Typed IPC"| Preload
-  Speaker <-->|"tts:synthesize / tts:stop"| Preload
+  Wizard <-->|"Typed IPC"| Preload
+  Speaker <-->|"tts:synthesize / tts:warmup / tts:stop"| Preload
   Recorder <-->|"voice:transcribe"| Preload
 
   Preload <-->|"ipcMain / ipcRenderer"| WinMgr
   Preload <-->|"chat:send-prompt / chat:stream"| ProvMgr
-  Preload <-->|"voice:transcribe"| VoiceSvc
+  Preload <-->|"local-ai:*"| LocalMgr
+  Preload <-->|"voice:transcribe / whisper:*"| VoiceSvc
   Preload <-->|"tts:*"| TtsSvc
   Preload <-->|"sessions:*"| SessStore
   Preload <-->|"config:*"| CfgStore
   Preload <-->|"telemetry:get"| TelSvc
   WinMgr <--> TrayMgr
+  ProvMgr --> LocalMgr
   ProvMgr --> SessStore
   CfgStore --> ProvMgr
   CfgStore --> VoiceSvc
@@ -93,42 +103,54 @@ flowchart TD
 
 ---
 
-## 3. Real-Time Voice, Live Transcript & Speech Pipeline
+## 3. Real-Time Voice, Live Transcript, TTS & Barge-In Pipeline
 
 ```mermaid
 sequenceDiagram
   autonumber
   actor U as User
   participant W as WidgetOverlay
-  participant R as VoiceRecorder
+  participant R as VoiceRecorder / BargeInMonitor
   participant V as VoiceService
   participant P as ProviderManager
   participant S as SpeechSpeaker
-  participant T as TtsService (Piper)
+  participant T as TtsService (Warm Piper Pool)
 
-  U->>W: Summon Widget (Hotkey / Tray)
-  W->>R: start(silenceMs=1300, liveSnapshotIntervalMs=950)
-  loop Every 950ms while speech is active
+  U->>W: Summon Overlay (Hotkey / Tray, showInactive WS_EX_NOACTIVATE)
+  W->>T: tts:warmup (background worker priming)
+  W->>R: start(silenceMs=1300, liveSnapshotIntervalMs=1050)
+
+  loop While user speaks
     R-->>W: onLiveSnapshot(audioBase64)
-    W->>V: voice:transcribe(partial=true)
+    W->>V: voice:transcribe(partial=true, languageMode)
     Note over V: AbortController cancels any older in-flight partial request
-    V-->>W: Verbatim words spoken so far
-    W-->>U: Update "You're speaking · Live" word-by-word card
+    V-->>W: Verbatim partial transcript
+    W-->>U: Update live word-by-word transcript card
   end
 
-  R-->>W: onSpeechEnd (1300ms trailing silence)
-  W->>V: voice:transcribe(partial=false, wav + webm)
-  V-->>W: Final verbatim transcript (or fallback to captured live text)
-  W->>P: chat:sendPrompt(text, sessionId / forceNewSession)
+  R-->>W: onSpeechEnd (trailing silence)
+  W->>V: voice:transcribe(partial=false)
+  V-->>W: Final text + detectedLanguage (en / te / hi)
+  W->>P: chat:sendPrompt(text, sessionId / forceNewSession, detectedLanguage)
 
-  loop Token streaming
-    P-->>W: chat:stream delta
+  par Token streaming & speech synthesis
+    P-->>W: chat:stream delta (per-turn language rule enforced)
     W->>S: enqueueDelta(fullContent, done)
-    S->>S: extractSpeakableChunk() skips Dr., 1., 3.14, npm.cmd
-    S->>T: synthesize(chunk N, lengthScale) + prefetch(chunk N+1)
-    T-->>S: WAV Base64 (--length_scale, --noise_scale 0.62)
-    S-->>U: Web Audio EQ + DynamicsCompressorNode + Live "Spoken Out" Caption
+    S->>S: extractSpeakableChunk() (EN + Devanagari Danda)
+    S->>T: synthesize(chunk N) + prefetch(chunk N+1)
+    T-->>S: WAV Base64 from warm Piper worker
+    S-->>U: Web Audio Mastering + Live "Spoken Out" Caption
+  and Continuous adaptive interruption
+    R->>R: Speech-band bandpass + EMA echo floor check
+    opt User speaks or clicks companion mid-response
+      R-->>W: onBargeIn(existingStream)
+      W->>S: stop() & suppress aborted message ID
+      W->>P: chat:stopStream()
+      W->>R: Seamless mic handoff for next query
+    end
   end
+
+  S-->>W: onPlaybackComplete -> auto-reopen mic (hands-free loop)
 ```
 
 ---
@@ -141,16 +163,17 @@ stateDiagram-v2
   Hidden --> ActiveFresh: Summon Hotkey or Tray Click (clearWidgetConversation)
   ActiveFresh --> ActiveSession: First Query Sent (forceNewSession=true)
   ActiveSession --> ActiveSession: Follow-Up Queries (same widgetSessionId)
-  ActiveFresh --> Closing: Dismiss / Blur Timeout (Zero Empty Sessions Saved)
-  ActiveSession --> Closing: Dismiss / Blur While Idle (Session Saved in History)
-  Closing --> Hidden: Exit Animation Complete -> Wipe Local Widget UI State
+  ActiveFresh --> Closing: Dismiss / Esc / Silence Timeout (No Empty Session Saved)
+  ActiveSession --> Closing: Dismiss / Esc / Idle (Saved in Session History)
+  Closing --> Hidden: Exit Animation Complete -> Clear Overlay UI State
 ```
 
 ---
 
-## 5. Security & Isolation Design
+## 5. Security, Focus & Process Isolation
 
-- **Zero Node in Renderer**: Both `widget` and `dashboard` BrowserWindows enforce `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`.
-- **Single Narrow Preload Surface**: Only the explicitly typed `window.jarvisAPI` contract (`src/preload/index.ts`) is exposed across process boundaries.
-- **Encrypted API Credentials**: Provider keys are encrypted at rest using Electron `safeStorage` (Windows DPAPI) inside `ConfigStore` (`src/main/configStore.ts`), and `PublicConfig` returned to the renderer omits raw decrypted credentials in favor of masked previews.
-- **Aborted Stale Requests & Safe Subprocess Management**: `VoiceService` cancels superseded partial STT HTTP requests via `AbortController`, and `TtsService` tracks all spawned `piper.exe` subprocesses in `activeChildren` with immediate cleanup on barge-in or dismissal.
+- **Zero Node in Renderer**: `widget`, `dashboard`, and `setup` windows enforce `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`.
+- **Narrow Typed Preload Surface**: Only explicitly declared `window.jarvisAPI` methods (`src/preload/index.ts`) cross process boundaries.
+- **Encrypted API Credentials**: Provider keys are encrypted at rest via Electron `safeStorage` (Windows DPAPI) inside `ConfigStore`; `PublicConfig` exposes masked previews only.
+- **Focus-Safe Window Discipline**: The overlay launches with `focusable: false` and `showInactive()` plus click-through transparent padding so active apps never lose keyboard focus; global `Escape` is registered dynamically only while the overlay is visible.
+- **Safe Subprocess Lifecycle**: `TtsService` manages bounded warm Piper workers (`activeChildren`), `VoiceService` aborts stale STT requests via `AbortController`, and `LocalLlmManager` cleanly stops spawned `llama-server.exe` instances on exit.

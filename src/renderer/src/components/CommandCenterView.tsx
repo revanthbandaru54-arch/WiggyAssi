@@ -399,7 +399,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
           : 'Auto'
 
   return (
-    <div className="flex h-full overflow-hidden bg-[var(--app-bg)] text-[var(--app-text)]">
+    <div className="adrenalin-canvas flex h-full overflow-hidden text-[var(--app-text)]">
       {/* Zone 1: Searchable Session Rail */}
       <aside className="hidden lg:flex w-52 shrink-0 flex-col border-r border-[var(--app-border)] bg-[var(--app-sidebar)]/55">
         <div className="flex h-12 items-center justify-between border-b border-[var(--app-border)] px-3.5">
@@ -589,7 +589,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                 <div className="studio-card flex flex-wrap items-center justify-between gap-4 p-4">
                   <div className="flex min-w-0 flex-1 items-center gap-3.5">
                     <div
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-subtle)]"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[6px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)]"
                       style={{ color: activeChar.accentHex }}
                     >
                       <Radio className="h-5 w-5" />
@@ -618,13 +618,9 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                       type="button"
                       onClick={() => void handleToggleVoice()}
                       disabled={transcribing}
-                      className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium transition disabled:opacity-50"
-                      style={{
-                        backgroundColor: recording
-                          ? 'rgba(244, 63, 94, 0.2)'
-                          : 'var(--app-primary-bg)',
-                        color: recording ? '#fb7185' : 'var(--app-primary-fg)'
-                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-[6px] px-4 py-2 text-[12.5px] font-semibold transition disabled:opacity-50 ${
+                        recording ? 'bg-rose-500/20 text-[#FB7185] border border-rose-500/40' : 'adrenalin-btn-primary'
+                      }`}
                     >
                       {recording ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
                       <span>{recording ? 'Stop Dictation' : 'Dictate (Ctrl+M)'}</span>
@@ -632,10 +628,10 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                     <button
                       type="button"
                       onClick={() => window.jarvisAPI.widget.testDrop()}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3.5 py-2 text-xs font-medium text-[var(--app-text)] transition hover:bg-[var(--app-surface-hover)]"
+                      className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-4 py-2 text-[12.5px] font-medium text-[var(--app-text)] transition hover:bg-[var(--app-surface-hover)]"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
-                      <span>Summon Overlay</span>
+                      <span>Summon</span>
                     </button>
                   </div>
                 </div>
@@ -759,7 +755,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                     className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
                   >
                     <div
-                      className={`max-w-[88%] rounded-2xl border px-4 py-3 ${
+                      className={`max-w-[88%] rounded-[6px] border px-4 py-3 ${
                         msg.role === 'user'
                           ? 'border-[var(--app-border-strong)] bg-[var(--app-surface)] text-[var(--app-text)]'
                           : 'border-[var(--app-border)] bg-[var(--app-surface-subtle)] text-[var(--app-text)]'
@@ -874,7 +870,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
               </div>
             )}
 
-            <div className="rounded-2xl border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-3.5 py-2.5 shadow-sm focus-within:border-[var(--app-accent)]">
+            <div className="rounded-[6px] border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-3.5 py-2.5 shadow-sm focus-within:border-[var(--app-accent)]">
               <div className="flex items-end gap-2">
                 <textarea
                   ref={textareaRef}
@@ -949,11 +945,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                     <button
                       type="submit"
                       disabled={!prompt.trim()}
-                      className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition disabled:opacity-40"
-                      style={{
-                        backgroundColor: 'var(--app-primary-bg)',
-                        color: 'var(--app-primary-fg)'
-                      }}
+                      className="adrenalin-btn-primary inline-flex items-center gap-1 rounded-[6px] px-3.5 py-1.5 text-[12.5px] font-semibold disabled:opacity-40"
                     >
                       <span>Send</span>
                       <CornerDownLeft className="h-3.5 w-3.5" />

@@ -76,7 +76,7 @@ export class WindowManager {
       frame: false,
       center: true,
       show: false,
-      backgroundColor: '#07080F',
+      backgroundColor: '#121116',
       title: 'WiggyAssi Studio Setup',
       icon: createJarvisIcon(),
       webPreferences: {
@@ -409,7 +409,7 @@ export class WindowManager {
   public syncThemeBackground(): void {
     if (!this.dashboardWin || this.dashboardWin.isDestroyed()) return
     const theme = this.configStore.getConfig().appearance.themeMode
-    this.dashboardWin.setBackgroundColor(theme === 'light' ? '#F7F7F8' : '#111113')
+    this.dashboardWin.setBackgroundColor(theme === 'light' ? '#F3F4F6' : '#121116')
   }
 
   public repositionWidget(): void {
@@ -497,13 +497,14 @@ export class WindowManager {
   private createDashboardWindow(showOnReady = false): void {
     const theme = this.configStore.getConfig().appearance.themeMode
     this.dashboardWin = new BrowserWindow({
-      width: 1240,
+      width: 1280,
       height: 800,
       minWidth: 980,
       minHeight: 640,
+      frame: false,
       show: false,
       autoHideMenuBar: true,
-      backgroundColor: theme === 'light' ? '#F7F7F8' : '#111113',
+      backgroundColor: theme === 'light' ? '#F3F4F6' : '#121116',
       title: 'WiggyAssi',
       icon: createJarvisIcon(),
       webPreferences: {

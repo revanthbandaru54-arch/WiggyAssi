@@ -18,7 +18,7 @@ export const StatusOrb: React.FC<StatusOrbProps> = ({
   const effective = recording ? 'recording' : status
 
   const colorMap: Record<string, string> = {
-    ready: 'bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.85)]',
+    ready: 'bg-[#E11D48] shadow-[0_0_12px_rgba(225,29,72,0.85)]',
     thinking: 'bg-sky-300 shadow-[0_0_16px_rgba(56,189,248,0.95)] orb-thinking',
     recording: 'bg-rose-400 shadow-[0_0_16px_rgba(251,113,133,0.95)] orb-thinking',
     offline: 'bg-slate-500 shadow-none',
@@ -29,7 +29,7 @@ export const StatusOrb: React.FC<StatusOrbProps> = ({
     effective === 'recording'
       ? 'border-rose-400/70'
       : effective === 'thinking'
-        ? 'border-sky-400/70'
+        ? 'border-[#E11D48]/70'
         : ''
 
   return (

@@ -177,7 +177,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
   )
 
   return (
-    <div className="h-full overflow-y-auto p-6">
+    <div className="adrenalin-canvas h-full overflow-y-auto p-5">
       <div className="mx-auto max-w-4xl space-y-6">
         {/* Header & Security Badge */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -213,19 +213,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
                 id: 'gemini',
                 title: 'Google Gemini',
                 desc: 'Cloud reasoning & native voice',
-                icon: <Sparkles className="h-4 w-4 text-sky-400" />
+                icon: <Sparkles className="h-4 w-4 text-[#E11D48]" />
               },
               {
                 id: 'ollama',
                 title: 'Local Ollama',
                 desc: '100% private local models',
-                icon: <Cpu className="h-4 w-4 text-sky-400" />
+                icon: <Cpu className="h-4 w-4 text-[#E11D48]" />
               },
               {
                 id: 'custom',
                 title: 'Custom / OpenAI',
                 desc: 'LM Studio, Groq, vLLM, OmniRoute',
-                icon: <Globe className="h-4 w-4 text-sky-400" />
+                icon: <Globe className="h-4 w-4 text-[#E11D48]" />
               }
             ] as const
           ).map((card) => {
@@ -235,18 +235,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
                 key={card.id}
                 type="button"
                 onClick={() => void handleProviderSelect(card.id)}
-                className={`rounded-xl border p-4 text-left transition ${
+                className={`rounded-[4px] border p-4 text-left transition ${
                   selected
-                    ? 'border-sky-400/60 bg-sky-400/10 shadow-[0_0_24px_rgba(56,189,248,0.12)]'
-                    : 'border-sky-400/15 bg-[#0F141F] hover:border-sky-400/35'
+                    ? 'border-[#E11D48] bg-[#E11D48]/10 shadow-[0_0_24px_rgba(56,189,248,0.12)]'
+                    : 'border-[var(--app-border)] bg-[var(--app-surface)] hover:border-[#E11D48]/40'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <div className="rounded-lg bg-sky-400/10 p-1.5">{card.icon}</div>
+                  <div className="rounded-lg bg-[#E11D48]/10 p-1.5">{card.icon}</div>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${
                       selected
-                        ? 'bg-sky-400/20 text-sky-300'
+                        ? 'bg-[#E11D48]/18 text-[#FB7185]'
                         : 'bg-slate-800 text-slate-400'
                     }`}
                   >
@@ -261,17 +261,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
         </div>
 
         {/* Google Gemini Card */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-4">
+        <section className="adrenalin-card rounded-[6px] p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-sky-400" />
+              <KeyRound className="h-4 w-4 text-[#E11D48]" />
               <h3 className="text-sm font-semibold text-slate-100">Google Gemini</h3>
             </div>
             <button
               type="button"
               onClick={() => void handleRefreshModels('gemini')}
               disabled={refreshingProvider === 'gemini'}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/20 bg-sky-400/10 px-3 py-1 text-xs text-sky-200 transition hover:bg-sky-400/20 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[#E11D48]/10 px-3 py-1 text-xs text-[#FECDD3] transition hover:bg-[#E11D48]/18 disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${refreshingProvider === 'gemini' ? 'animate-spin' : ''}`}
@@ -290,7 +290,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
                   </span>
                 )}
               </label>
-              <div className="flex items-center rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 focus-within:border-sky-400/50">
+              <div className="flex items-center rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 focus-within:border-[#E11D48]/65">
                 <input
                   type={showGeminiKey ? 'text' : 'password'}
                   value={geminiApiKey}
@@ -308,7 +308,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
                 <button
                   type="button"
                   onClick={() => setShowGeminiKey((v) => !v)}
-                  className="ml-2 text-slate-400 hover:text-sky-300"
+                  className="ml-2 text-slate-400 hover:text-[#FB7185]"
                 >
                   {showGeminiKey ? (
                     <EyeOff className="h-4 w-4" />
@@ -324,7 +324,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
               <select
                 value={geminiModel}
                 onChange={(e) => setGeminiModel(e.target.value)}
-                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 text-xs text-slate-100 outline-none focus:border-[#E11D48]/65"
               >
                 {mergedGeminiOptions.map((id) => {
                   const preset = GEMINI_PRESET_MODELS.find((p) => p.id === id)
@@ -347,23 +347,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
               value={geminiCustomModel}
               onChange={(e) => setGeminiCustomModel(e.target.value)}
               placeholder="Leave blank to use selected preset above (e.g. gemini-2.5-flash)"
-              className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 font-mono text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-400/50"
+              className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 font-mono text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-[#E11D48]/65"
             />
           </div>
         </section>
 
         {/* Local Ollama Card */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-4">
+        <section className="adrenalin-card rounded-[6px] p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-sky-400" />
+              <Cpu className="h-4 w-4 text-[#E11D48]" />
               <h3 className="text-sm font-semibold text-slate-100">Local Ollama</h3>
             </div>
             <button
               type="button"
               onClick={() => void handleRefreshModels('ollama')}
               disabled={refreshingProvider === 'ollama'}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/20 bg-sky-400/10 px-3 py-1 text-xs text-sky-200 transition hover:bg-sky-400/20 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[#E11D48]/10 px-3 py-1 text-xs text-[#FECDD3] transition hover:bg-[#E11D48]/18 disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${refreshingProvider === 'ollama' ? 'animate-spin' : ''}`}
@@ -380,7 +380,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
                 value={ollamaUrl}
                 onChange={(e) => setOllamaUrl(e.target.value)}
                 placeholder="http://localhost:11434"
-                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-[#E11D48]/65"
               />
             </div>
 
@@ -390,7 +390,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
                 <select
                   value={ollamaModel}
                   onChange={(e) => setOllamaModel(e.target.value)}
-                  className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                  className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-[#E11D48]/65"
                 >
                   {Array.from(new Set([ollamaModel, ...ollamaModels].filter(Boolean))).map(
                     (m) => (
@@ -406,7 +406,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
                   value={ollamaModel}
                   onChange={(e) => setOllamaModel(e.target.value)}
                   placeholder="llama3.2"
-                  className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                  className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-[#E11D48]/65"
                 />
               )}
             </div>
@@ -414,10 +414,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
         </section>
 
         {/* Custom OpenAI-Compatible Card */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-4">
+        <section className="adrenalin-card rounded-[6px] p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Globe className="h-4 w-4 text-sky-400" />
+              <Globe className="h-4 w-4 text-[#E11D48]" />
               <h3 className="text-sm font-semibold text-slate-100">
                 Custom / OpenAI-Compatible Endpoint
               </h3>
@@ -426,7 +426,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
               type="button"
               onClick={() => void handleRefreshModels('custom')}
               disabled={refreshingProvider === 'custom'}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/20 bg-sky-400/10 px-3 py-1 text-xs text-sky-200 transition hover:bg-sky-400/20 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[#E11D48]/10 px-3 py-1 text-xs text-[#FECDD3] transition hover:bg-[#E11D48]/18 disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${refreshingProvider === 'custom' ? 'animate-spin' : ''}`}
@@ -443,7 +443,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
                 value={customUrl}
                 onChange={(e) => setCustomUrl(e.target.value)}
                 placeholder="http://localhost:1234/v1"
-                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-[#E11D48]/65"
               />
             </div>
 
@@ -456,7 +456,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
                   </span>
                 )}
               </label>
-              <div className="flex items-center rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 focus-within:border-sky-400/50">
+              <div className="flex items-center rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 focus-within:border-[#E11D48]/65">
                 <input
                   type={showCustomKey ? 'text' : 'password'}
                   value={customApiKey}
@@ -470,7 +470,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
                 <button
                   type="button"
                   onClick={() => setShowCustomKey((v) => !v)}
-                  className="ml-2 text-slate-400 hover:text-sky-300"
+                  className="ml-2 text-slate-400 hover:text-[#FB7185]"
                 >
                   {showCustomKey ? (
                     <EyeOff className="h-4 w-4" />
@@ -489,7 +489,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
                 value={customModel}
                 onChange={(e) => setCustomModel(e.target.value)}
                 placeholder="e.g. llama-3.3-70b-versatile"
-                className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-sky-400/50"
+                className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-[#E11D48]/65"
               />
               <datalist id="custom-model-suggestions">
                 {customModels.map((m) => (
@@ -501,7 +501,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
         </section>
 
         {/* System Prompt */}
-        <section className="hud-panel-solid rounded-2xl p-5 space-y-3">
+        <section className="adrenalin-card rounded-[6px] p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-100">
               JARVIS Persona / System Prompt
@@ -509,7 +509,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
             <button
               type="button"
               onClick={() => setSystemPrompt(DEFAULT_SYSTEM_PROMPT)}
-              className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-sky-300"
+              className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-[#FB7185]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset Default</span>
@@ -519,20 +519,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
             rows={3}
             value={systemPrompt}
             onChange={(e) => setSystemPrompt(e.target.value)}
-            className="w-full rounded-xl border border-sky-400/20 bg-[#080B12] p-3 text-xs leading-relaxed text-slate-200 outline-none focus:border-sky-400/50"
+            className="w-full rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] p-3 text-xs leading-relaxed text-slate-200 outline-none focus:border-[#E11D48]/65"
           />
         </section>
 
         {/* Action Bar + Connection Feedback */}
         {modelNotice && (
-          <div className="rounded-xl border border-sky-400/25 bg-sky-400/10 px-4 py-2 text-xs text-sky-200">
+          <div className="rounded-[4px] border border-[var(--app-border-strong)] bg-[#E11D48]/10 px-4 py-2 text-xs text-[#FECDD3]">
             {modelNotice}
           </div>
         )}
 
         {testResult && (
           <div
-            className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs ${
+            className={`flex items-center justify-between rounded-[4px] border px-4 py-3 text-xs ${
               testResult.ok
                 ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200'
                 : 'border-rose-400/35 bg-rose-500/10 text-rose-200'
@@ -557,7 +557,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
               type="button"
               onClick={() => void handleTestConnection()}
               disabled={testing}
-              className="inline-flex items-center gap-2 rounded-xl border border-sky-400/25 bg-[#0F141F] px-4 py-2 text-xs font-medium text-sky-200 transition hover:border-sky-400/50 hover:bg-[#131B2A] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-4 py-2 text-xs font-medium text-[#FECDD3] transition hover:border-[#E11D48]/65 hover:bg-[#131B2A] disabled:opacity-50"
             >
               {testing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>Test Connection</span>
@@ -566,7 +566,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaved }) =
               type="button"
               onClick={() => void handleSave()}
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-300 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-[4px] bg-[#E11D48] px-4 py-2 text-xs font-semibold text-slate-950 transition hover:brightness-110 disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
               <span>{saving ? 'Saving…' : 'Save Configuration'}</span>

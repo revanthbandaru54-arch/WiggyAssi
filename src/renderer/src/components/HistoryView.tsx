@@ -74,7 +74,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   }
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-hidden p-6">
+    <div className="adrenalin-canvas flex h-full flex-col gap-4 overflow-hidden p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div>
           <h2 className="text-lg font-semibold text-slate-100">
@@ -90,10 +90,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           type="button"
           onClick={() => void handleClearAll()}
           disabled={sessionsState.sessions.length === 0}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition disabled:opacity-40 ${
+          className={`inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-xs transition disabled:opacity-40 ${
             confirmClear
               ? 'border-rose-400/50 bg-rose-500/20 text-rose-200'
-              : 'border-sky-400/20 bg-[#0F141F] text-slate-300 hover:border-rose-400/40 hover:text-rose-200'
+              : 'border-[var(--app-border)] bg-[var(--app-surface)] text-slate-300 hover:border-rose-400/40 hover:text-rose-200'
           }`}
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -103,7 +103,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
       {/* Search + Gemini-Style Filter Pills */}
       <div className="flex flex-wrap items-center gap-3 shrink-0">
-        <div className="flex min-w-[260px] flex-1 items-center gap-2 rounded-xl border border-sky-400/20 bg-[#0F141F] px-3.5 py-2 focus-within:border-sky-400/50">
+        <div className="flex min-w-[260px] flex-1 items-center gap-2 rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface)] px-3.5 py-2 focus-within:border-[#E11D48]/65">
           <Search className="h-4 w-4 text-slate-400" />
           <input
             type="text"
@@ -114,7 +114,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-xl border border-sky-400/15 bg-[#0F141F] p-1">
+        <div className="flex items-center gap-1.5 rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1">
           {(
             [
               { id: 'all', label: 'All' },
@@ -129,7 +129,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               onClick={() => setFilter(pill.id)}
               className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                 filter === pill.id
-                  ? 'bg-sky-400/20 text-sky-200'
+                  ? 'bg-[#E11D48]/18 text-[#FECDD3]'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -142,7 +142,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {/* Session List */}
       <div className="flex-1 space-y-2.5 overflow-y-auto pr-1">
         {filtered.length === 0 ? (
-          <div className="hud-panel-solid flex h-56 flex-col items-center justify-center rounded-2xl text-center">
+          <div className="adrenalin-card flex h-56 flex-col items-center justify-center rounded-[6px] text-center">
             <MessageSquare className="mb-2 h-6 w-6 text-slate-500" />
             <div className="text-sm text-slate-300">
               {query.trim() || filter !== 'all'
@@ -163,8 +163,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             return (
               <div
                 key={session.id}
-                className={`hud-panel-solid flex items-start justify-between gap-4 rounded-xl px-4 py-3 transition ${
-                  isActive ? 'border-sky-400/45 bg-[#121A29]' : 'hover:border-sky-400/30'
+                className={`adrenalin-card flex items-start justify-between gap-4 rounded-[4px] px-4 py-3 transition ${
+                  isActive ? 'border-[#E11D48]/55 bg-[#121A29]' : 'hover:border-[var(--app-border-strong)]'
                 }`}
               >
                 <div className="min-w-0 flex-1">
@@ -179,12 +179,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                           if (e.key === 'Enter') void commitRename(session.id)
                           if (e.key === 'Escape') setEditingId(null)
                         }}
-                        className="w-full max-w-md rounded-lg border border-sky-400/45 bg-[#080B12] px-2.5 py-1 text-xs text-slate-100 outline-none"
+                        className="w-full max-w-md rounded-lg border border-[#E11D48]/55 bg-[var(--app-surface-subtle)] px-2.5 py-1 text-xs text-slate-100 outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => void commitRename(session.id)}
-                        className="rounded-lg bg-sky-400/20 p-1 text-sky-200 hover:bg-sky-400/30"
+                        className="rounded-lg bg-[#E11D48]/18 p-1 text-[#FECDD3] hover:bg-[#E11D48]/28"
                       >
                         <Check className="h-3.5 w-3.5" />
                       </button>
@@ -205,16 +205,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       {session.pinned && (
                         <Pin className="h-3.5 w-3.5 text-amber-300 shrink-0" />
                       )}
-                      <span className="truncate text-sm font-medium text-slate-100 hover:text-sky-200">
+                      <span className="truncate text-sm font-medium text-slate-100 hover:text-[#FECDD3]">
                         {session.title}
                       </span>
                       {isActive && (
-                        <span className="rounded bg-sky-400/15 px-1.5 py-0.5 text-[10px] font-medium text-sky-300">
+                        <span className="rounded bg-[#E11D48]/14 px-1.5 py-0.5 text-[10px] font-medium text-[#FB7185]">
                           Active
                         </span>
                       )}
                       {session.origin && (
-                        <span className="rounded border border-sky-400/15 bg-[#080B12] px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-400">
+                        <span className="rounded border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-400">
                           {session.origin}
                         </span>
                       )}
@@ -227,7 +227,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       {userQueries.slice(0, 4).map((q, idx) => (
                         <span
                           key={q.id}
-                          className="max-w-[260px] truncate rounded-lg border border-sky-400/10 bg-[#080B12] px-2 py-0.5 text-[11px] text-slate-300"
+                          className="max-w-[260px] truncate rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[11px] text-slate-300"
                         >
                           Q{idx + 1}: {q.content}
                         </span>
@@ -265,7 +265,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     className={`rounded-lg p-1.5 transition ${
                       session.pinned
                         ? 'bg-amber-400/15 text-amber-300'
-                        : 'text-slate-400 hover:bg-sky-400/10 hover:text-amber-300'
+                        : 'text-slate-400 hover:bg-[#E11D48]/10 hover:text-amber-300'
                     }`}
                   >
                     <Pin className="h-3.5 w-3.5" />
@@ -274,7 +274,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     type="button"
                     onClick={() => startRename(session.id, session.title)}
                     title="Rename session"
-                    className="rounded-lg p-1.5 text-slate-400 transition hover:bg-sky-400/10 hover:text-sky-300"
+                    className="rounded-lg p-1.5 text-slate-400 transition hover:bg-[#E11D48]/10 hover:text-[#FB7185]"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                   </button>
@@ -282,7 +282,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     type="button"
                     onClick={() => onOpenSession(session.id)}
                     title="Open in Command Center"
-                    className="inline-flex items-center gap-1 rounded-lg border border-sky-400/20 bg-sky-400/10 px-2.5 py-1.5 text-xs text-sky-200 transition hover:bg-sky-400/20"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--app-border)] bg-[#E11D48]/10 px-2.5 py-1.5 text-xs text-[#FECDD3] transition hover:bg-[#E11D48]/18"
                   >
                     <span>Open</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />

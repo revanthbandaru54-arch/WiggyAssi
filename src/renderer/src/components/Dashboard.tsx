@@ -5,11 +5,14 @@ import {
   Cloud,
   Cpu,
   Languages,
+  Minus,
   Moon,
   Search,
   Sparkles,
+  Square,
   Sun,
   Wand2,
+  X,
   Zap
 } from 'lucide-react'
 import {
@@ -240,7 +243,7 @@ export const Dashboard: React.FC = () => {
 
   const activeGroup = groupForTab(tab)
   const primaryTabs: Array<{ id: PrimaryGroup; label: string; target: DashboardTab }> = [
-    { id: 'performance', label: 'Performance', target: 'performance' },
+    { id: 'performance', label: 'Overview', target: 'performance' },
     { id: 'command', label: 'Command Center', target: 'command' },
     { id: 'models', label: 'Local AI', target: 'models' },
     { id: 'characters', label: 'Characters', target: 'characters' },
@@ -255,6 +258,61 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="flex h-full flex-col bg-[var(--app-bg)] text-[var(--app-text)]">
+      {/* Row 0: Slim Frameless Title Bar */}
+      <div className="titlebar-drag flex h-7 shrink-0 items-center justify-between border-b border-[var(--app-border)] bg-[var(--app-titlebar)] pl-3">
+        <div className="flex items-center gap-2 text-[11px] font-medium tracking-wide text-[var(--app-text-secondary)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#F43F5E] shadow-[0_0_6px_rgba(244,63,94,0.85)]" />
+          <span>WiggyAssi Studio</span>
+        </div>
+
+        <div className="titlebar-no-drag flex h-full items-center">
+          <button
+            type="button"
+            onClick={() => void window.jarvisAPI.setup.openWizard()}
+            title="Open Interactive Setup Studio"
+            className="flex h-full w-8 items-center justify-center text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
+          >
+            <Wand2 className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleToggleTheme()}
+            title="Toggle Light / Dark Theme (Ctrl+Shift+T)"
+            className="flex h-full w-8 items-center justify-center text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
+          >
+            {activeTheme === 'dark' ? (
+              <Sun className="h-3 w-3" />
+            ) : (
+              <Moon className="h-3 w-3" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.jarvisAPI.dashboard.windowControl('minimize')}
+            title="Minimize"
+            className="flex h-full w-9 items-center justify-center text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
+          >
+            <Minus className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => window.jarvisAPI.dashboard.windowControl('maximize')}
+            title="Maximize / Restore"
+            className="flex h-full w-9 items-center justify-center text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
+          >
+            <Square className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => window.jarvisAPI.dashboard.windowControl('close')}
+            title="Close to Tray"
+            className="flex h-full w-10 items-center justify-center text-[var(--app-text-muted)] transition hover:bg-[#E11D48] hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
       {/* Row 1: Primary AMD-Adrenalin Horizontal Navigation Bar */}
       <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-[var(--app-border)] bg-[var(--app-sidebar)] px-4">
         <div className="flex h-full items-center gap-3 min-w-0">
@@ -308,9 +366,9 @@ export const Dashboard: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => navigateTo(item.target)}
-                  className={`relative flex h-full shrink-0 items-center px-3 text-[13px] font-medium transition whitespace-nowrap border-b-2 ${
+                  className={`relative flex h-full shrink-0 items-center px-3.5 text-[13.5px] font-medium transition whitespace-nowrap border-b-2 ${
                     active
-                      ? 'border-[#E11D48] text-[var(--app-text)]'
+                      ? 'border-[#F43F5E] text-[var(--app-text)] shadow-[inset_0_-6px_12px_-8px_rgba(244,63,94,0.6)]'
                       : 'border-transparent text-[var(--app-text-secondary)] hover:text-[var(--app-text)]'
                   }`}
                 >
@@ -335,33 +393,11 @@ export const Dashboard: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => void window.jarvisAPI.setup.openWizard()}
-            title="Open Interactive Setup Studio"
-            className="inline-flex items-center justify-center rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 text-[var(--app-text-secondary)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
-          >
-            <Wand2 className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleToggleTheme()}
-            title="Toggle Light / Dark Theme (Ctrl+Shift+T)"
-            className="inline-flex items-center justify-center rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 text-[var(--app-text-secondary)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
-          >
-            {activeTheme === 'dark' ? (
-              <Sun className="h-3.5 w-3.5" />
-            ) : (
-              <Moon className="h-3.5 w-3.5" />
-            )}
-          </button>
-
-          <button
-            type="button"
             onClick={() => window.jarvisAPI.widget.testDrop()}
-            className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#E11D48] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:brightness-110"
+            className="adrenalin-btn-primary inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-1.5 text-[12px] font-semibold"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Overlay</span>
+            <span>Summon</span>
           </button>
         </div>
       </header>
@@ -374,27 +410,27 @@ export const Dashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateTo('performance')}
-                className={`flex h-full items-center border-b-2 text-[12px] font-medium transition ${
+                className={`flex h-full items-center border-b-2 text-[12.5px] font-medium transition ${
                   tab === 'performance'
-                    ? 'border-[#E11D48] text-[var(--app-text)]'
+                    ? 'border-[#F43F5E] text-[var(--app-text)]'
                     : 'border-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                 }`}
               >
-                Metrics
+                Overview
               </button>
               <button
                 type="button"
                 onClick={() => navigateTo('command')}
-                className="flex h-full items-center border-b-2 border-transparent text-[12px] font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
+                className="flex h-full items-center border-b-2 border-transparent text-[12.5px] font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
               >
                 Command Chat
               </button>
               <button
                 type="button"
                 onClick={() => navigateTo('history')}
-                className={`flex h-full items-center border-b-2 text-[12px] font-medium transition ${
+                className={`flex h-full items-center border-b-2 text-[12.5px] font-medium transition ${
                   tab === 'history'
-                    ? 'border-[#E11D48] text-[var(--app-text)]'
+                    ? 'border-[#F43F5E] text-[var(--app-text)]'
                     : 'border-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                 }`}
               >
@@ -408,21 +444,21 @@ export const Dashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateTo('command')}
-                className="flex h-full items-center border-b-2 border-[#E11D48] text-[12px] font-medium text-[var(--app-text)]"
+                className="flex h-full items-center border-b-2 border-[#F43F5E] text-[12.5px] font-medium text-[var(--app-text)]"
               >
                 Command Chat
               </button>
               <button
                 type="button"
                 onClick={() => navigateTo('performance')}
-                className="flex h-full items-center border-b-2 border-transparent text-[12px] font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
+                className="flex h-full items-center border-b-2 border-transparent text-[12.5px] font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
               >
-                Metrics &amp; Dials
+                Overview &amp; Telemetry
               </button>
               <button
                 type="button"
                 onClick={() => navigateTo('history')}
-                className="flex h-full items-center border-b-2 border-transparent text-[12px] font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
+                className="flex h-full items-center border-b-2 border-transparent text-[12.5px] font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
               >
                 History
               </button>
@@ -538,6 +574,7 @@ export const Dashboard: React.FC = () => {
             widgetState={widgetState}
             onConfigUpdated={setConfig}
             onOpenCommandChat={() => navigateTo('command')}
+            onOpenCharacters={() => navigateTo('characters')}
             onOpenSetup={() => void window.jarvisAPI.setup.openWizard()}
           />
         )}

@@ -314,7 +314,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       }}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--app-border-strong)] bg-[var(--app-surface)]"
+        className="w-full max-w-xl overflow-hidden rounded-[6px] border border-[var(--app-border-strong)] bg-[var(--app-surface)]"
         style={{ boxShadow: 'var(--app-shadow-strong)' }}
         onKeyDown={handleKeyDown}
       >

@@ -12,7 +12,22 @@ module.exports = {
         accentDim: 'var(--app-accent-tint)'
       },
       fontFamily: {
-        sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+        sans: [
+          'Plus Jakarta Sans',
+          'Segoe UI Variable Text',
+          'Inter',
+          'Segoe UI',
+          'system-ui',
+          'sans-serif'
+        ],
+        display: [
+          'Plus Jakarta Sans',
+          'Segoe UI Variable Display',
+          'Inter',
+          'Segoe UI',
+          'system-ui',
+          'sans-serif'
+        ],
         mono: ['JetBrains Mono', 'Cascadia Code', 'Consolas', 'monospace']
       },
       boxShadow: {

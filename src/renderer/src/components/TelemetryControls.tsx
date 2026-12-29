@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 import { ChevronDown } from 'lucide-react'
 
 export interface DialArcMetrics {
@@ -44,15 +44,15 @@ export const RadialDial: React.FC<RadialDialProps> = ({
   min = 0,
   max = 100,
   color,
-  size = 46
+  size = 50
 }) => {
-  const strokeWidth = 3.5
+  const strokeWidth = 4.2
   const radius = (size - strokeWidth) / 2
   const center = size / 2
   const { circumference, arcLength, dashOffset } = computeDialArc(value, min, max, radius)
 
   return (
-    <div className="flex items-center gap-2.5 min-w-0">
+    <div className="flex items-center gap-3 min-w-0">
       <svg
         width={size}
         height={size}
@@ -83,18 +83,18 @@ export const RadialDial: React.FC<RadialDialProps> = ({
             strokeDashoffset={dashOffset}
             style={{
               transition: 'stroke-dashoffset 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-              filter: `drop-shadow(0 0 4px ${color}66)`
+              filter: `drop-shadow(0 0 6px ${color}88)`
             }}
           />
         </g>
       </svg>
 
-      <div className="flex items-baseline gap-1 min-w-0">
-        <span className="text-[26px] font-normal leading-none tracking-tight tabular-nums text-[var(--app-text)]">
+      <div className="flex items-baseline gap-1.5 min-w-0">
+        <span className="text-[28px] font-semibold leading-none tracking-tight tabular-nums text-[var(--app-text)]">
           {displayValue}
         </span>
         {unit && (
-          <span className="text-[11px] font-medium text-[var(--app-text-muted)] shrink-0">
+          <span className="text-[12px] font-medium text-[var(--app-text-secondary)] shrink-0">
             {unit}
           </span>
         )}
@@ -116,9 +116,11 @@ export const AreaSparkline: React.FC<AreaSparklineProps> = ({
   min = 0,
   max = 100,
   color,
-  height = 48
+  height = 54
 }) => {
-  const width = 180
+  const reactId = useId()
+  const gradId = `spark-${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}`
+  const width = 200
   const span = Math.max(0.0001, max - min)
   const samples = data.length >= 2 ? data : [data[0] ?? min, data[0] ?? min]
 
@@ -126,7 +128,7 @@ export const AreaSparkline: React.FC<AreaSparklineProps> = ({
     const x = (idx / Math.max(1, samples.length - 1)) * width
     const clamped = Math.max(min, Math.min(max, Number.isFinite(val) ? val : min))
     const norm = (clamped - min) / span
-    const y = height - 2 - norm * (height - 6)
+    const y = height - 4 - norm * (height - 10)
     return { x, y }
   })
 
@@ -137,7 +139,7 @@ export const AreaSparkline: React.FC<AreaSparklineProps> = ({
 
   return (
     <div
-      className="w-full overflow-hidden rounded-[3px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)]"
+      className="w-full overflow-hidden rounded-[6px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)]"
       style={{ height }}
     >
       <svg
@@ -146,8 +148,38 @@ export const AreaSparkline: React.FC<AreaSparklineProps> = ({
         className="h-full w-full block"
         aria-hidden="true"
       >
-        <path d={areaPath} fill={color} fillOpacity={0.78} />
-        <path d={linePath} fill="none" stroke={color} strokeWidth={1.6} />
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity={0.48} />
+            <stop offset="100%" stopColor={color} stopOpacity={0.03} />
+          </linearGradient>
+        </defs>
+        <line
+          x1="0"
+          y1={height * 0.34}
+          x2={width}
+          y2={height * 0.34}
+          stroke="rgba(255,255,255,0.06)"
+          strokeDasharray="3 4"
+        />
+        <line
+          x1="0"
+          y1={height * 0.68}
+          x2={width}
+          y2={height * 0.68}
+          stroke="rgba(255,255,255,0.06)"
+          strokeDasharray="3 4"
+        />
+        <path d={areaPath} fill={`url(#${gradId})`} />
+        <path
+          d={linePath}
+          fill="none"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          style={{ filter: `drop-shadow(0 0 3px ${color}66)` }}
+        />
       </svg>
     </div>
   )
@@ -182,17 +214,24 @@ export const AdrenalinSlider: React.FC<AdrenalinSliderProps> = ({
   }
 
   return (
-    <div className="flex items-center gap-3 border-b border-[var(--app-border)] px-3.5 py-2.5 last:border-b-0">
-      <div className="min-w-0 flex-1 truncate text-[12px] text-[var(--app-text-secondary)]">
+    <div className="flex items-center gap-3 border-b border-[var(--app-border)] px-4 py-3 last:border-b-0">
+      <div className="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--app-text)]">
         {label}
-        {unit ? ` (${unit})` : ''}
+        {unit ? (
+          <span className="ml-1 text-[11.5px] font-normal text-[var(--app-text-muted)]">
+            ({unit})
+          </span>
+        ) : null}
       </div>
 
       <div className="relative flex w-28 shrink-0 items-center">
-        <div className="pointer-events-none absolute inset-x-0 h-[3px] overflow-hidden rounded-full bg-[var(--app-dial-track)]">
+        <div className="pointer-events-none absolute inset-x-0 h-[4px] overflow-hidden rounded-full bg-[var(--app-dial-track)]">
           <div
-            className="h-full rounded-full bg-[#E11D48] transition-[width] duration-75"
-            style={{ width: `${pct}%` }}
+            className="h-full rounded-full transition-[width] duration-75"
+            style={{
+              width: `${pct}%`,
+              background: 'linear-gradient(90deg, #E11D48 0%, #FB7185 100%)'
+            }}
           />
         </div>
         <input
@@ -215,7 +254,7 @@ export const AdrenalinSlider: React.FC<AdrenalinSliderProps> = ({
         value={value}
         onChange={(e) => handleNumberChange(e.target.value)}
         aria-label={`${label} value`}
-        className="h-7 w-14 shrink-0 rounded-[3px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-1.5 text-center font-mono text-[11px] text-[var(--app-text)] outline-none focus:border-[#E11D48]"
+        className="h-7 w-14 shrink-0 rounded-[5px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-1.5 text-center font-mono text-[12px] font-medium text-[var(--app-text)] outline-none focus:border-[#F43F5E]"
       />
     </div>
   )
@@ -237,10 +276,10 @@ export const AdrenalinToggle: React.FC<AdrenalinToggleProps> = ({
   offText = 'Disabled'
 }) => {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-[var(--app-border)] px-3.5 py-2.5 last:border-b-0">
+    <div className="flex items-center justify-between gap-3 border-b border-[var(--app-border)] px-4 py-3 last:border-b-0">
       <div className="min-w-0">
-        <div className="truncate text-[12px] font-medium text-[var(--app-text)]">{label}</div>
-        <div className="text-[10px] text-[var(--app-text-muted)]">
+        <div className="truncate text-[13px] font-medium text-[var(--app-text)]">{label}</div>
+        <div className="mt-0.5 text-[11.5px] text-[var(--app-text-secondary)]">
           {checked ? onText : offText}
         </div>
       </div>
@@ -250,13 +289,15 @@ export const AdrenalinToggle: React.FC<AdrenalinToggleProps> = ({
         role="switch"
         aria-checked={checked}
         onClick={onToggle}
-        className={`relative h-[18px] w-9 shrink-0 rounded-full transition-colors ${
-          checked ? 'bg-[#E11D48]' : 'bg-[var(--app-border-strong)]'
+        className={`relative h-[20px] w-10 shrink-0 rounded-full transition-colors ${
+          checked
+            ? 'bg-gradient-to-r from-[#E11D48] to-[#F43F5E]'
+            : 'bg-[var(--app-border-strong)]'
         }`}
       >
         <span
-          className={`absolute top-[2px] left-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-transform ${
-            checked ? 'translate-x-[18px]' : 'translate-x-0'
+          className={`absolute top-[2px] left-[2px] h-[16px] w-[16px] rounded-full bg-white shadow transition-transform ${
+            checked ? 'translate-x-[20px]' : 'translate-x-0'
           }`}
         />
       </button>
@@ -285,10 +326,12 @@ export const AdrenalinSelect: React.FC<AdrenalinSelectProps> = ({
   const activeLabel = options.find((o) => o.value === value)?.label ?? value
 
   return (
-    <label className="relative flex cursor-pointer items-center justify-between gap-3 border-b border-[var(--app-border)] px-3.5 py-2.5 transition-colors hover:bg-[var(--app-surface-hover)] last:border-b-0">
+    <label className="relative flex cursor-pointer items-center justify-between gap-3 border-b border-[var(--app-border)] px-4 py-3 transition-colors hover:bg-[var(--app-surface-hover)] last:border-b-0">
       <div className="min-w-0">
-        <div className="truncate text-[12px] font-medium text-[var(--app-text)]">{label}</div>
-        <div className="truncate text-[10px] text-[var(--app-text-muted)]">{activeLabel}</div>
+        <div className="truncate text-[13px] font-medium text-[var(--app-text)]">{label}</div>
+        <div className="mt-0.5 truncate text-[11.5px] text-[var(--app-text-secondary)]">
+          {activeLabel}
+        </div>
       </div>
 
       <select
@@ -304,7 +347,7 @@ export const AdrenalinSelect: React.FC<AdrenalinSelectProps> = ({
         ))}
       </select>
 
-      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-muted)]" />
+      <ChevronDown className="h-4 w-4 shrink-0 text-[var(--app-text-muted)]" />
     </label>
   )
 }

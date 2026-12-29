@@ -3,9 +3,12 @@ import {
   ChevronDown,
   ChevronUp,
   CornerDownLeft,
+  Mic,
   Plus,
   Sparkles,
   Terminal,
+  Users,
+  Volume2,
   Wand2
 } from 'lucide-react'
 import {
@@ -15,12 +18,10 @@ import {
 } from '@shared/characters'
 import {
   AiRoutingMode,
-  AnimationIntensity,
   LanguageMode,
   LocalAiStatus,
   PublicConfig,
   TelemetrySnapshot,
-  ThemeMode,
   WidgetRuntimeState
 } from '@shared/types'
 import {
@@ -38,6 +39,7 @@ interface PerformanceViewProps {
   widgetState: WidgetRuntimeState
   onConfigUpdated: (config: PublicConfig) => void
   onOpenCommandChat: () => void
+  onOpenCharacters: () => void
   onOpenSetup: () => void
 }
 
@@ -80,20 +82,22 @@ const MetricRow: React.FC<MetricRowProps> = ({
   onExpand
 }) => {
   return (
-    <div className="grid grid-cols-[minmax(132px,0.9fr)_minmax(110px,1.25fr)] items-center gap-3 border-t border-[var(--app-border)] px-3.5 py-2.5">
-      <div className="min-w-0 space-y-1.5">
+    <div className="grid grid-cols-[minmax(138px,0.95fr)_minmax(112px,1.25fr)] items-center gap-3.5 border-t border-[var(--app-border)] px-4 py-3">
+      <div className="min-w-0 space-y-2">
         <div className="flex items-center justify-between gap-1">
-          <span className="truncate text-[11px] font-medium text-[var(--app-text-secondary)]">
+          <span className="truncate text-[12px] font-medium text-[var(--app-text-secondary)]">
             {title}
           </span>
-          <button
-            type="button"
-            onClick={onExpand}
-            title={`Inspect ${title}`}
-            className="text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
-          >
-            <Plus className="h-3 w-3" />
-          </button>
+          {onExpand && (
+            <button
+              type="button"
+              onClick={onExpand}
+              title={`Open ${title}`}
+              className="rounded p-0.5 text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
         <RadialDial
           value={value}
@@ -102,11 +106,11 @@ const MetricRow: React.FC<MetricRowProps> = ({
           min={min}
           max={max}
           color={color}
-          size={44}
+          size={50}
         />
       </div>
 
-      <AreaSparkline data={history} min={min} max={max} color={color} height={48} />
+      <AreaSparkline data={history} min={min} max={max} color={color} height={54} />
     </div>
   )
 }
@@ -115,21 +119,17 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
   config,
   telemetry,
   localStatus,
-  widgetState,
   onConfigUpdated,
   onOpenCommandChat,
+  onOpenCharacters,
   onOpenSetup
 }) => {
-  const [rightTab, setRightTab] = useState<'tuning' | 'overlay'>('overlay')
+  const [rightTab, setRightTab] = useState<'assistant' | 'engine'>('assistant')
   const [expandAi, setExpandAi] = useState(true)
-  const [expandVoice, setExpandVoice] = useState(true)
   const [expandCpu, setExpandCpu] = useState(true)
   const [quickPrompt, setQuickPrompt] = useState('')
 
   const voiceSpeedPct = Math.round((config.appearance.voiceSpeed ?? 1.12) * 100)
-  const opacityPct = Math.round((config.appearance.widgetOpacity ?? 0.94) * 100)
-  const transparencyPct = Math.max(0, Math.min(45, 100 - opacityPct))
-  const autoHideSec = config.appearance.autoHideSeconds ?? 20
   const maxThreads = Math.max(4, localStatus?.cpuCount || 16)
   const threadsVal = Math.max(1, Math.min(maxThreads, config.localLlm.threads || 8))
   const memTotalGb = telemetry?.memTotalGb ?? localStatus?.totalRamGb ?? 16
@@ -150,8 +150,6 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
     seedHistory(telemetry?.totalMessages ?? 0)
   )
   const [speedHistory, setSpeedHistory] = useState<number[]>(() => seedHistory(voiceSpeedPct))
-  const [opacityHistory, setOpacityHistory] = useState<number[]>(() => seedHistory(opacityPct))
-  const [autoHideHistory, setAutoHideHistory] = useState<number[]>(() => seedHistory(autoHideSec))
   const [threadsHistory, setThreadsHistory] = useState<number[]>(() => seedHistory(threadsVal))
 
   useEffect(() => {
@@ -166,14 +164,6 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
   useEffect(() => {
     setSpeedHistory((h) => pushSample(h, voiceSpeedPct))
   }, [voiceSpeedPct])
-
-  useEffect(() => {
-    setOpacityHistory((h) => pushSample(h, opacityPct))
-  }, [opacityPct])
-
-  useEffect(() => {
-    setAutoHideHistory((h) => pushSample(h, autoHideSec))
-  }, [autoHideSec])
 
   useEffect(() => {
     setThreadsHistory((h) => pushSample(h, threadsVal))
@@ -208,14 +198,6 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
     onConfigUpdated(res.config)
   }
 
-  const handleToggleOverlay = (): void => {
-    if (widgetState.visible) {
-      window.jarvisAPI.widget.dismiss()
-    } else {
-      window.jarvisAPI.widget.testDrop()
-    }
-  }
-
   const handleQuickCommandSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     const clean = quickPrompt.trim()
@@ -237,19 +219,21 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
       : activeChar.voiceId
 
   return (
-    <div className="adrenalin-canvas h-full overflow-y-auto p-3.5">
-      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 items-start">
-        {/* Column 1: AI Engine + Voice & Overlay */}
-        <div className="space-y-3.5 lg:col-span-4 min-w-0">
+    <div className="adrenalin-canvas h-full overflow-y-auto p-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
+        {/* Column 1: AI Engine + Voice & Speech Stack */}
+        <div className="space-y-4 lg:col-span-4 min-w-0">
           {/* AI Engine Card */}
           <section className="adrenalin-card overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-3.5 py-2">
-              <div className="flex min-w-0 items-baseline gap-2">
-                <h3 className="text-[12px] font-semibold text-[var(--app-text)]">AI Engine</h3>
-                <span className="truncate font-mono text-[10.5px] text-[var(--app-text-muted)]">
-                  {config.aiRoutingMode.toUpperCase()} · {telemetry?.activeModel || config.activeProvider}
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+              <div className="flex min-w-0 items-baseline gap-2.5">
+                <h3 className="text-[13.5px] font-semibold text-[var(--app-text)]">AI Engine</h3>
+                <span className="truncate font-mono text-[11px] text-[var(--app-text-muted)]">
+                  {config.aiRoutingMode.toUpperCase()} ·{' '}
+                  {telemetry?.activeModel || config.activeProvider}
                 </span>
               </div>
+              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.75)]" />
             </div>
 
             {expandAi && (
@@ -263,7 +247,7 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
                   unit="ms"
                   min={0}
                   max={latencyMax}
-                  color="#E11D48"
+                  color="#F43F5E"
                   history={latencyHistory}
                   onExpand={onOpenCommandChat}
                 />
@@ -276,7 +260,7 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
                   unit="ms"
                   min={0}
                   max={latencyMax}
-                  color="#EAB308"
+                  color="#F59E0B"
                   history={avgLatencyHistory}
                   onExpand={onOpenCommandChat}
                 />
@@ -297,87 +281,95 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
             <button
               type="button"
               onClick={() => setExpandAi((v) => !v)}
-              className="flex w-full items-center justify-center gap-1.5 border-t border-[var(--app-border)] py-1.5 text-[11px] text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
+              className="flex w-full items-center justify-center gap-1.5 border-t border-[var(--app-border)] py-2 text-[11.5px] font-medium text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
             >
-              {expandAi ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-              <span>{expandAi ? 'Less Metrics' : 'More Metrics'}</span>
+              {expandAi ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+              <span>{expandAi ? 'Collapse Metrics' : 'Expand Metrics'}</span>
             </button>
           </section>
 
-          {/* Voice & Overlay Card */}
+          {/* Voice & Speech Engine Card */}
           <section className="adrenalin-card overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-3.5 py-2">
-              <div className="flex min-w-0 items-baseline gap-2">
-                <h3 className="text-[12px] font-semibold text-[var(--app-text)]">
-                  Voice &amp; Overlay
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+              <div className="flex min-w-0 items-baseline gap-2.5">
+                <h3 className="text-[13.5px] font-semibold text-[var(--app-text)]">
+                  Voice &amp; Speech
                 </h3>
-                <span className="truncate font-mono text-[10.5px] text-[var(--app-text-muted)]">
+                <span className="truncate font-mono text-[11px] text-[var(--app-text-muted)]">
                   {activeEnglishVoiceLabel} / {config.appearance.teluguVoiceId}
                 </span>
               </div>
+              <button
+                type="button"
+                onClick={onOpenCharacters}
+                className="text-[11px] font-medium text-[#FB7185] transition hover:underline shrink-0"
+              >
+                Manage
+              </button>
             </div>
 
-            {expandVoice && (
-              <>
-                <MetricRow
-                  title="Voice Speed"
-                  value={voiceSpeedPct}
-                  displayValue={(voiceSpeedPct / 100).toFixed(2)}
-                  unit="×"
-                  min={80}
-                  max={150}
-                  color="#E11D48"
-                  history={speedHistory}
-                  onExpand={() => setRightTab('overlay')}
-                />
-                <MetricRow
-                  title="Overlay Opacity"
-                  value={opacityPct}
-                  displayValue={`${opacityPct}`}
-                  unit="%"
-                  min={55}
-                  max={100}
-                  color="#EF4444"
-                  history={opacityHistory}
-                  onExpand={() => setRightTab('overlay')}
-                />
-                <MetricRow
-                  title="Auto-Hide Timer"
-                  value={autoHideSec}
-                  displayValue={autoHideSec === 0 ? 'OFF' : `${autoHideSec}`}
-                  unit={autoHideSec === 0 ? '' : 's'}
-                  min={0}
-                  max={120}
-                  color="#F59E0B"
-                  history={autoHideHistory}
-                  onExpand={() => setRightTab('overlay')}
-                />
-              </>
-            )}
+            <MetricRow
+              title="Voice Cadence"
+              value={voiceSpeedPct}
+              displayValue={(voiceSpeedPct / 100).toFixed(2)}
+              unit="×"
+              min={80}
+              max={150}
+              color="#22D3EE"
+              history={speedHistory}
+              onExpand={() => setRightTab('assistant')}
+            />
 
-            <button
-              type="button"
-              onClick={() => setExpandVoice((v) => !v)}
-              className="flex w-full items-center justify-center gap-1.5 border-t border-[var(--app-border)] py-1.5 text-[11px] text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
-            >
-              {expandVoice ? (
-                <ChevronUp className="h-3 w-3" />
-              ) : (
-                <ChevronDown className="h-3 w-3" />
-              )}
-              <span>{expandVoice ? 'Less Metrics' : 'More Metrics'}</span>
-            </button>
+            {/* Crisp Speech Stack Status Strip */}
+            <div className="grid grid-cols-2 gap-2.5 border-t border-[var(--app-border)] p-3.5">
+              <div className="rounded-[6px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--app-text-muted)]">
+                  <Volume2 className="h-3.5 w-3.5 text-[#22D3EE]" />
+                  <span>Piper TTS</span>
+                </div>
+                <div className="mt-1 text-[12.5px] font-semibold text-[var(--app-text)]">
+                  {config.appearance.speakReplies ? 'Warm Neural Pool' : 'Muted'}
+                </div>
+                <div className="mt-0.5 truncate font-mono text-[10.5px] text-[var(--app-text-secondary)]">
+                  EN · తెలుగు · हिन्दी
+                </div>
+              </div>
+
+              <div className="rounded-[6px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--app-text-muted)]">
+                  <Mic className="h-3.5 w-3.5 text-[#F43F5E]" />
+                  <span>Whisper STT</span>
+                </div>
+                <div className="mt-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--app-text)]">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      localStatus?.whisper.modelReady ? 'bg-emerald-400' : 'bg-amber-400'
+                    }`}
+                  />
+                  <span>{localStatus?.whisper.modelReady ? 'Ready' : 'Online Mode'}</span>
+                </div>
+                <div className="mt-0.5 truncate font-mono text-[10.5px] text-[var(--app-text-secondary)]">
+                  {config.localLlm.whisperModelId}
+                </div>
+              </div>
+            </div>
           </section>
         </div>
 
-        {/* Column 2: CPU + System Memory + Quick Command */}
-        <div className="space-y-3.5 lg:col-span-4 min-w-0">
-          {/* CPU Card */}
+        {/* Column 2: Processor, Memory & Quick Command */}
+        <div className="space-y-4 lg:col-span-4 min-w-0">
+          {/* Processor & AI Compute Card */}
           <section className="adrenalin-card overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-3.5 py-2">
-              <div className="flex min-w-0 items-baseline gap-2">
-                <h3 className="text-[12px] font-semibold text-[var(--app-text)]">CPU</h3>
-                <span className="truncate font-mono text-[10.5px] text-[var(--app-text-muted)]">
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+              <div className="flex min-w-0 items-baseline gap-2.5">
+                <h3 className="text-[13.5px] font-semibold text-[var(--app-text)]">
+                  Processor &amp; Compute
+                </h3>
+                <span className="truncate font-mono text-[11px] text-[var(--app-text-muted)]">
                   {localStatus?.cpuModel || 'Host Processor'}
                 </span>
               </div>
@@ -386,26 +378,26 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
             {expandCpu && (
               <>
                 <MetricRow
-                  title="Utilization"
+                  title="CPU Utilization"
                   value={telemetry?.cpuPercent ?? 0}
                   displayValue={`${telemetry?.cpuPercent ?? 0}`}
                   unit="%"
                   min={0}
                   max={100}
-                  color="#F97316"
+                  color="#FB923C"
                   history={cpuHistory}
-                  onExpand={() => setRightTab('tuning')}
+                  onExpand={() => setRightTab('engine')}
                 />
                 <MetricRow
-                  title="AI / Whisper Threads"
+                  title="AI Compute Threads"
                   value={threadsVal}
                   displayValue={`${threadsVal}`}
                   unit="th"
                   min={1}
                   max={maxThreads}
-                  color="#EA580C"
+                  color="#F97316"
                   history={threadsHistory}
-                  onExpand={() => setRightTab('tuning')}
+                  onExpand={() => setRightTab('engine')}
                 />
               </>
             )}
@@ -413,155 +405,159 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
             <button
               type="button"
               onClick={() => setExpandCpu((v) => !v)}
-              className="flex w-full items-center justify-center gap-1.5 border-t border-[var(--app-border)] py-1.5 text-[11px] text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
+              className="flex w-full items-center justify-center gap-1.5 border-t border-[var(--app-border)] py-2 text-[11.5px] font-medium text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
             >
-              {expandCpu ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-              <span>{expandCpu ? 'Less Metrics' : 'More Metrics'}</span>
+              {expandCpu ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+              <span>{expandCpu ? 'Collapse Metrics' : 'Expand Metrics'}</span>
             </button>
           </section>
 
           {/* System Memory Card */}
           <section className="adrenalin-card overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-3.5 py-2">
-              <div className="flex min-w-0 items-baseline gap-2">
-                <h3 className="text-[12px] font-semibold text-[var(--app-text)]">System Memory</h3>
-                <span className="truncate font-mono text-[10.5px] text-[var(--app-text-muted)]">
-                  {memTotalGb.toFixed(1)} GB System RAM
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+              <div className="flex min-w-0 items-baseline gap-2.5">
+                <h3 className="text-[13.5px] font-semibold text-[var(--app-text)]">
+                  System Memory
+                </h3>
+                <span className="truncate font-mono text-[11px] text-[var(--app-text-muted)]">
+                  {memTotalGb.toFixed(1)} GB RAM
                 </span>
               </div>
             </div>
 
             <MetricRow
-              title="Utilization"
+              title="RAM Utilization"
               value={telemetry?.memUsedGb ?? 0}
               displayValue={(telemetry?.memUsedGb ?? 0).toFixed(1)}
               unit="GB"
               min={0}
               max={memTotalGb}
-              color="#9333EA"
+              color="#A855F7"
               history={memHistory}
-              onExpand={() => setRightTab('tuning')}
+              onExpand={() => setRightTab('engine')}
             />
           </section>
 
           {/* Quick Command Card */}
-          <section className="adrenalin-card p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[12px] font-semibold text-[var(--app-text)]">Quick Command</h3>
-              <span className="rounded bg-[var(--app-accent-soft)] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--app-accent)]">
-                {activeChar.name.toUpperCase()}
+          <section className="adrenalin-card p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[13.5px] font-semibold text-[var(--app-text)]">Quick Command</h3>
+              <span className="rounded-[4px] border border-[#F43F5E]/30 bg-[var(--app-accent-soft)] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#FB7185]">
+                {activeChar.name}
               </span>
             </div>
 
             <form
               onSubmit={(e) => void handleQuickCommandSubmit(e)}
-              className="flex items-center gap-1.5 rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-2.5 py-1.5 focus-within:border-[#E11D48]"
+              className="flex items-center gap-2 rounded-[6px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-3 py-2 focus-within:border-[#F43F5E]"
             >
               <input
                 type="text"
                 value={quickPrompt}
                 onChange={(e) => setQuickPrompt(e.target.value)}
                 placeholder="Ask in English, తెలుగు, or हिन्दी…"
-                className="w-full bg-transparent text-xs text-[var(--app-text)] placeholder-[var(--app-text-muted)] outline-none"
+                className="w-full bg-transparent text-[13px] text-[var(--app-text)] placeholder-[var(--app-text-muted)] outline-none"
               />
               <button
                 type="submit"
                 disabled={!quickPrompt.trim()}
                 title="Send to Command Chat"
-                className="rounded-[3px] bg-[#E11D48] p-1 text-white transition hover:brightness-110 disabled:opacity-40"
+                className="adrenalin-btn-primary rounded-[5px] p-1.5 disabled:opacity-40"
               >
-                <CornerDownLeft className="h-3 w-3" />
+                <CornerDownLeft className="h-3.5 w-3.5" />
               </button>
             </form>
 
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={onOpenCommandChat}
-                className="inline-flex items-center justify-center gap-1 rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] py-1.5 text-[11px] font-medium text-[var(--app-text-secondary)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-[6px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] py-2 text-[12px] font-medium text-[var(--app-text-secondary)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
               >
-                <Terminal className="h-3 w-3" />
+                <Terminal className="h-3.5 w-3.5" />
                 <span>Chat</span>
               </button>
               <button
                 type="button"
                 onClick={() => window.jarvisAPI.widget.testDrop()}
-                className="inline-flex items-center justify-center gap-1 rounded-[4px] bg-[#E11D48] py-1.5 text-[11px] font-medium text-white transition hover:brightness-110"
+                className="adrenalin-btn-primary inline-flex items-center justify-center gap-1.5 rounded-[6px] py-2 text-[12px] font-semibold"
               >
-                <Sparkles className="h-3 w-3" />
-                <span>Overlay</span>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Summon</span>
               </button>
               <button
                 type="button"
-                onClick={onOpenSetup}
-                className="inline-flex items-center justify-center gap-1 rounded-[4px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] py-1.5 text-[11px] font-medium text-[var(--app-text-secondary)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
+                onClick={onOpenCharacters}
+                className="inline-flex items-center justify-center gap-1.5 rounded-[6px] border border-[var(--app-border)] bg-[var(--app-surface-subtle)] py-2 text-[12px] font-medium text-[var(--app-text-secondary)] transition hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]"
               >
-                <Wand2 className="h-3 w-3" />
-                <span>Setup</span>
+                <Users className="h-3.5 w-3.5" />
+                <span>Skins</span>
               </button>
             </div>
           </section>
         </div>
 
-        {/* Column 3: Docked AMD-Adrenalin-Style Tuning / Overlay Sidebar */}
+        {/* Column 3: Dynamic AI Assistant Control Panel (AI & Voice | Engine) */}
         <aside className="adrenalin-card overflow-hidden lg:col-span-4 min-w-0">
           <div className="grid grid-cols-2 border-b border-[var(--app-border)]">
             <button
               type="button"
-              onClick={() => setRightTab('tuning')}
-              className={`py-2.5 text-[12px] font-medium transition border-b-2 ${
-                rightTab === 'tuning'
-                  ? 'border-[#E11D48] text-[var(--app-text)]'
+              onClick={() => setRightTab('assistant')}
+              className={`py-3 text-[13px] font-semibold transition border-b-2 ${
+                rightTab === 'assistant'
+                  ? 'border-[#F43F5E] text-[var(--app-text)]'
                   : 'border-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
               }`}
             >
-              Tuning
+              AI &amp; Voice
             </button>
             <button
               type="button"
-              onClick={() => setRightTab('overlay')}
-              className={`py-2.5 text-[12px] font-medium transition border-b-2 ${
-                rightTab === 'overlay'
-                  ? 'border-[#E11D48] text-[var(--app-text)]'
+              onClick={() => setRightTab('engine')}
+              className={`py-3 text-[13px] font-semibold transition border-b-2 ${
+                rightTab === 'engine'
+                  ? 'border-[#F43F5E] text-[var(--app-text)]'
                   : 'border-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
               }`}
             >
-              Overlay
+              Engine
             </button>
           </div>
 
-          {rightTab === 'overlay' ? (
+          {rightTab === 'assistant' ? (
             <div>
-              <AdrenalinToggle
-                label="Enable Floating Overlay"
-                checked={widgetState.visible}
-                onToggle={handleToggleOverlay}
-                onText="Visible"
-                offText="Hidden"
-              />
-              <AdrenalinToggle
-                label="Focus-Safe Overlay"
-                checked={config.appearance.focusSafeOverlay}
-                onToggle={() =>
-                  void updateConfig({
-                    appearance: { focusSafeOverlay: !config.appearance.focusSafeOverlay }
-                  })
-                }
-                onText="Tab-change proof"
-                offText="Standard focus"
-              />
-              <AdrenalinToggle
-                label="Lock Widget Position"
-                checked={widgetState.locked}
-                onToggle={() => void window.jarvisAPI.widget.setLocked(!widgetState.locked)}
-                onText="Locked"
-                offText="Unlocked · Drag to move"
+              <AdrenalinSelect
+                label="AI Routing Mode"
+                value={config.aiRoutingMode}
+                options={[
+                  { value: 'hybrid', label: 'Hybrid Auto (Local + Cloud)' },
+                  { value: 'local', label: 'Local Only (On-Device)' },
+                  { value: 'cloud', label: 'Cloud First (Gemini / Custom)' }
+                ]}
+                onChange={(val) => void updateConfig({ aiRoutingMode: val as AiRoutingMode })}
               />
               <AdrenalinSelect
-                label="Companion Character"
+                label="Active Companion"
                 value={activeChar.id}
                 options={allCharacters.map((c) => ({ value: c.id, label: c.name }))}
                 onChange={(val) => void updateConfig({ appearance: { activeCharacter: val } })}
+              />
+              <AdrenalinSelect
+                label="Language Mode"
+                value={config.appearance.languageMode}
+                options={[
+                  { value: 'auto', label: 'Auto-Detect (EN / తెలుగు / हिन्दी)' },
+                  { value: 'te', label: 'తెలుగు (Telugu Native)' },
+                  { value: 'hi', label: 'हिन्दी (Hindi Native)' },
+                  { value: 'en', label: 'English' }
+                ]}
+                onChange={(val) =>
+                  void updateConfig({ appearance: { languageMode: val as LanguageMode } })
+                }
               />
               <AdrenalinSlider
                 label="Voice Speed"
@@ -576,43 +572,65 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
                   void updateConfig({ appearance: { voiceSpeed: nextSpeed } })
                 }}
               />
+              <AdrenalinToggle
+                label="Voice Barge-In"
+                checked={config.appearance.bargeInEnabled}
+                onToggle={() =>
+                  void updateConfig({
+                    appearance: { bargeInEnabled: !config.appearance.bargeInEnabled }
+                  })
+                }
+                onText="Interrupt naturally while speaking"
+                offText="Manual interrupt only"
+              />
+              <AdrenalinToggle
+                label="Hands-Free Loop"
+                checked={config.appearance.continuousConversation}
+                onToggle={() =>
+                  void updateConfig({
+                    appearance: {
+                      continuousConversation: !config.appearance.continuousConversation
+                    }
+                  })
+                }
+                onText="Auto-listen after every reply"
+                offText="Single turn per summon"
+              />
+              <AdrenalinToggle
+                label="Speak Replies Aloud"
+                checked={config.appearance.speakReplies}
+                onToggle={() =>
+                  void updateConfig({
+                    appearance: { speakReplies: !config.appearance.speakReplies }
+                  })
+                }
+                onText="Warm Piper neural synthesis"
+                offText="Text-only responses"
+              />
+            </div>
+          ) : (
+            <div>
               <AdrenalinSlider
-                label="Transparency"
-                unit="%"
-                value={transparencyPct}
-                min={0}
-                max={45}
+                label="AI & Whisper Threads"
+                value={threadsVal}
+                min={1}
+                max={maxThreads}
                 step={1}
                 onChange={(val) => {
-                  const nextOpacity = Number(((100 - val) / 100).toFixed(2))
-                  setOpacityHistory((h) => pushSample(h, 100 - val))
-                  void updateConfig({ appearance: { widgetOpacity: nextOpacity } })
+                  setThreadsHistory((h) => pushSample(h, val))
+                  void updateConfig({ localLlm: { threads: val } })
                 }}
               />
-              <AdrenalinSlider
-                label="Auto-Hide Timeout"
-                unit="s"
-                value={autoHideSec}
-                min={0}
-                max={120}
-                step={5}
-                onChange={(val) => {
-                  setAutoHideHistory((h) => pushSample(h, val))
-                  void updateConfig({ appearance: { autoHideSeconds: val } })
-                }}
-              />
-              <AdrenalinSelect
-                label="Language Mode"
-                value={config.appearance.languageMode}
-                options={[
-                  { value: 'auto', label: 'Auto-Detect (EN / తెలుగు / हिन्दी)' },
-                  { value: 'te', label: 'తెలుగు (Telugu Native)' },
-                  { value: 'hi', label: 'हिन्दी (Hindi Native)' },
-                  { value: 'en', label: 'English' }
-                ]}
-                onChange={(val) =>
-                  void updateConfig({ appearance: { languageMode: val as LanguageMode } })
+              <AdrenalinToggle
+                label="On-Device Whisper First"
+                checked={config.appearance.preferLocalStt}
+                onToggle={() =>
+                  void updateConfig({
+                    appearance: { preferLocalStt: !config.appearance.preferLocalStt }
+                  })
                 }
+                onText="Local Whisper STT prioritized"
+                offText="Smart Hybrid STT routing"
               />
               <AdrenalinSelect
                 label="English Voice"
@@ -633,118 +651,32 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({
                 onChange={(val) => void updateConfig({ appearance: { teluguVoiceId: val } })}
               />
               <AdrenalinSelect
-                label="Color Theme"
-                value={config.appearance.themeMode}
+                label="Hindi Voice"
+                value={config.appearance.hindiVoiceId}
                 options={[
-                  { value: 'dark', label: 'Dark (Adrenalin)' },
-                  { value: 'light', label: 'Light' }
+                  { value: 'pratham', label: 'Pratham · Male' },
+                  { value: 'priyamvada', label: 'Priyamvada · Female' }
                 ]}
-                onChange={(val) =>
-                  void updateConfig({ appearance: { themeMode: val as ThemeMode } })
-                }
-              />
-            </div>
-          ) : (
-            <div>
-              <AdrenalinSelect
-                label="AI Routing Mode"
-                value={config.aiRoutingMode}
-                options={[
-                  { value: 'hybrid', label: 'Hybrid Auto (Local + Cloud)' },
-                  { value: 'local', label: 'Local Only (On-Device)' },
-                  { value: 'cloud', label: 'Cloud First (Gemini / Custom)' }
-                ]}
-                onChange={(val) => void updateConfig({ aiRoutingMode: val as AiRoutingMode })}
+                onChange={(val) => void updateConfig({ appearance: { hindiVoiceId: val } })}
               />
               <AdrenalinToggle
-                label="Voice Barge-In"
-                checked={config.appearance.bargeInEnabled}
+                label="Focus-Safe Mode"
+                checked={config.appearance.focusSafeOverlay}
                 onToggle={() =>
                   void updateConfig({
-                    appearance: { bargeInEnabled: !config.appearance.bargeInEnabled }
+                    appearance: { focusSafeOverlay: !config.appearance.focusSafeOverlay }
                   })
                 }
-                onText="Interrupt while speaking"
-                offText="Manual interrupt only"
+                onText="Browser tab stays focused"
+                offText="Standard window focus"
               />
-              <AdrenalinToggle
-                label="Hands-Free Loop"
-                checked={config.appearance.continuousConversation}
-                onToggle={() =>
-                  void updateConfig({
-                    appearance: {
-                      continuousConversation: !config.appearance.continuousConversation
-                    }
-                  })
-                }
-                onText="Auto-listen after reply"
-                offText="Single turn"
-              />
-              <AdrenalinToggle
-                label="Speak Replies Aloud"
-                checked={config.appearance.speakReplies}
-                onToggle={() =>
-                  void updateConfig({
-                    appearance: { speakReplies: !config.appearance.speakReplies }
-                  })
-                }
-                onText="Warm Piper Neural TTS"
-                offText="Muted"
-              />
-              <AdrenalinToggle
-                label="Prefer On-Device Whisper"
-                checked={config.appearance.preferLocalStt}
-                onToggle={() =>
-                  void updateConfig({
-                    appearance: { preferLocalStt: !config.appearance.preferLocalStt }
-                  })
-                }
-                onText="Local Whisper first"
-                offText="Smart Hybrid STT"
-              />
-              <AdrenalinSlider
-                label="Local AI & Whisper Threads"
-                value={threadsVal}
-                min={1}
-                max={maxThreads}
-                step={1}
-                onChange={(val) => {
-                  setThreadsHistory((h) => pushSample(h, val))
-                  void updateConfig({ localLlm: { threads: val } })
-                }}
-              />
-              <AdrenalinSelect
-                label="Drop Animation Intensity"
-                value={config.appearance.animationIntensity}
-                options={[
-                  { value: 'full', label: 'Full Swing' },
-                  { value: 'subtle', label: 'Subtle' },
-                  { value: 'reduced', label: 'Reduced Motion' }
-                ]}
-                onChange={(val) =>
-                  void updateConfig({
-                    appearance: { animationIntensity: val as AnimationIntensity }
-                  })
-                }
-              />
-              <AdrenalinToggle
-                label="Launch at Windows Login"
-                checked={config.appearance.launchAtLogin}
-                onToggle={() =>
-                  void updateConfig({
-                    appearance: { launchAtLogin: !config.appearance.launchAtLogin }
-                  })
-                }
-                onText="Starts silently in tray"
-                offText="Manual launch"
-              />
-              <div className="p-3">
+              <div className="p-3.5">
                 <button
                   type="button"
                   onClick={onOpenSetup}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-[4px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] py-2 text-xs font-medium text-[var(--app-text)] transition hover:bg-[var(--app-surface-hover)]"
+                  className="flex w-full items-center justify-center gap-2 rounded-[6px] border border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] py-2.5 text-[12.5px] font-medium text-[var(--app-text)] transition hover:bg-[var(--app-surface-hover)]"
                 >
-                  <Wand2 className="h-3.5 w-3.5 text-[#E11D48]" />
+                  <Wand2 className="h-4 w-4 text-[#F43F5E]" />
                   <span>Open Interactive Setup Studio</span>
                 </button>
               </div>
