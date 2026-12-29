@@ -46,23 +46,28 @@ function distToSeg(
   return Math.hypot(px - (ax + t * vx), py - (ay + t * vy))
 }
 
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * Math.max(0, Math.min(1, t))
+}
+
 /**
- * Generates the crisp 32x32 WiggyAssi Cyber-Crest RGBA PNG for Windows Tray & windows.
+ * Generates the crisp 32x32 WiggyAssi Studio Obsidian-Crimson "W" Crest PNG for Windows Tray & windows.
  */
 export function createJarvisPngBuffer(size = 32): Buffer {
   const raw = Buffer.alloc(size * (1 + size * 4))
   const c = (size - 1) / 2
   const half = size * 0.46
-  const cornerR = size * 0.145
-  const strokeW = size * 0.068
+  const cornerR = size * 0.21
+  const bezelW = Math.max(1.0, size * 0.044)
+  const strokeW = Math.max(1.25, size * 0.072)
 
   const pts: Array<[number, number]> = [
-    [-0.38, -0.24],
-    [-0.2, 0.27],
-    [0.0, -0.05],
-    [0.2, 0.27],
-    [0.38, -0.24]
-  ].map(([nx, ny]) => [c + nx * size * 0.52, c + ny * size * 0.52])
+    [-0.43, -0.27],
+    [-0.22, 0.29],
+    [0.0, -0.08],
+    [0.22, 0.29],
+    [0.43, -0.27]
+  ].map(([nx, ny]) => [c + nx * size * 0.56, c + ny * size * 0.56])
 
   for (let y = 0; y < size; y++) {
     const rowStart = y * (1 + size * 4)
@@ -87,22 +92,19 @@ export function createJarvisPngBuffer(size = 32): Buffer {
         continue
       }
 
-      let r = 8
-      let g = 11
-      let b = 18
       const a = Math.round(Math.max(0, Math.min(1, 0.6 - sdf)) * 255)
-
-      if (sdf > -1.3) {
-        r = 56
-        g = 189
-        b = 248
+      if (sdf > -bezelW) {
+        raw[px] = 20
+        raw[px + 1] = 20
+        raw[px + 2] = 28
+        raw[px + 3] = a
+        continue
       }
 
-      if (Math.hypot(x - c, y - (c - size * 0.34)) < 1.6) {
-        r = 244
-        g = 63
-        b = 94
-      }
+      const diag = Math.max(0, Math.min(1, (x / Math.max(1, size - 1)) * 0.55 + (y / Math.max(1, size - 1)) * 0.65 - 0.1))
+      let r = diag < 0.5 ? lerp(251, 225, diag * 2) : lerp(225, 159, (diag - 0.5) * 2)
+      let g = diag < 0.5 ? lerp(113, 29, diag * 2) : lerp(29, 18, (diag - 0.5) * 2)
+      let b = diag < 0.5 ? lerp(133, 72, diag * 2) : lerp(72, 57, (diag - 0.5) * 2)
 
       let minSeg = Infinity
       for (let i = 0; i < pts.length - 1; i++) {
@@ -110,18 +112,15 @@ export function createJarvisPngBuffer(size = 32): Buffer {
         if (d < minSeg) minSeg = d
       }
       if (minSeg <= strokeW) {
-        r = 224
-        g = 242
-        b = 254
-      } else if (minSeg <= strokeW + 0.9) {
-        r = 56
-        g = 189
-        b = 248
+        const blend = Math.max(0, Math.min(1, (strokeW + 0.6 - minSeg) / 0.85))
+        r = lerp(r, 255, blend)
+        g = lerp(g, 255, blend)
+        b = lerp(b, 255, blend)
       }
 
-      raw[px] = r
-      raw[px + 1] = g
-      raw[px + 2] = b
+      raw[px] = Math.round(r)
+      raw[px + 1] = Math.round(g)
+      raw[px + 2] = Math.round(b)
       raw[px + 3] = a
     }
   }

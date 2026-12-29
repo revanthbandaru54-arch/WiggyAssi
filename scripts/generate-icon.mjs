@@ -43,6 +43,10 @@ function distToSegment(px, py, ax, ay, bx, by) {
   return Math.hypot(px - cx, py - cy)
 }
 
+function lerp(a, b, t) {
+  return a + (b - a) * Math.max(0, Math.min(1, t))
+}
+
 function blendPixel(buf, idx, r, g, b, alpha) {
   const a = Math.max(0, Math.min(1, alpha))
   if (a <= 0) return
@@ -52,27 +56,31 @@ function blendPixel(buf, idx, r, g, b, alpha) {
 }
 
 /**
- * Generates an original WiggyAssi Cyber-Crest logo PNG:
- * - Obsidian squircle housing (#080B12 -> #0F172A radial glow)
- * - Segmented ice-blue HUD ring (#38BDF8) + top crimson/sky energy node
- * - Stylized geometric "W" monogram with glowing vertex nodes
+ * Generates the WiggyAssi Studio Obsidian + Luminous Crimson "W" Crest PNG:
+ * - Rounded-square squircle housing with dark obsidian outer bezel (#14141C)
+ * - Diagonal luminous crimson-rose gradient (#FB7185/#F43F5E -> #E11D48 -> #9F1239)
+ * - Subtle top-edge specular sheen & dark bottom bevel
+ * - Crisp, bold white geometric "W" monogram with soft drop shadow
  */
 function createWiggyAssiPng(size) {
   const raw = Buffer.alloc(size * (1 + size * 4))
   const c = (size - 1) / 2
   const half = size * 0.455
-  const cornerR = size * 0.145
-  const strokeW = Math.max(1.3, size * 0.056)
-  const aa = Math.max(0.9, size * 0.008)
+  const cornerR = size * 0.21
+  const bezelW = Math.max(1.0, size * 0.042)
+  const strokeW = Math.max(1.25, size * 0.068)
+  const aa = Math.max(0.85, size * 0.008)
 
-  // Normalized "W" monogram vertices in [-1, 1] space
+  // Clean bold "W" vertices matching the WiggyAssi Studio header crest
   const pts = [
-    [-0.39, -0.25],
-    [-0.21, 0.27],
-    [0.0, -0.06],
-    [0.21, 0.27],
-    [0.39, -0.25]
-  ].map(([nx, ny]) => [c + nx * size * 0.52, c + ny * size * 0.52])
+    [-0.43, -0.27],
+    [-0.22, 0.29],
+    [0.0, -0.08],
+    [0.22, 0.29],
+    [0.43, -0.27]
+  ].map(([nx, ny]) => [c + nx * size * 0.56, c + ny * size * 0.56])
+
+  const shadowOffY = Math.max(0.6, size * 0.022)
 
   for (let y = 0; y < size; y++) {
     const rowStart = y * (1 + size * 4)
@@ -82,11 +90,12 @@ function createWiggyAssiPng(size) {
       const dy = Math.abs(y - c)
       const px = rowStart + 1 + x * 4
 
-      // Rounded-square SDF for squircle badge
       const qx = Math.max(dx - (half - cornerR), 0)
       const qy = Math.max(dy - (half - cornerR), 0)
       const sdf =
-        Math.hypot(qx, qy) + Math.min(Math.max(dx - (half - cornerR), dy - (half - cornerR)), 0) - cornerR
+        Math.hypot(qx, qy) +
+        Math.min(Math.max(dx - (half - cornerR), dy - (half - cornerR)), 0) -
+        cornerR
 
       if (sdf > aa) {
         raw[px] = 0
@@ -97,66 +106,87 @@ function createWiggyAssiPng(size) {
       }
 
       const outerAlpha = Math.max(0, Math.min(1, 0.5 - sdf / aa))
-      const rDist = Math.hypot(x - c, y - c) / (size * 0.5)
-
-      // Deep obsidian base with soft ice-blue center radial aura
-      const glow = Math.max(0, 1 - rDist * 1.15)
-      raw[px] = Math.round(8 + glow * 14)
-      raw[px + 1] = Math.round(11 + glow * 28)
-      raw[px + 2] = Math.round(18 + glow * 52)
       raw[px + 3] = Math.round(outerAlpha * 255)
 
-      // Outer razor-thin cyan bezel rim
-      if (sdf > -Math.max(1.2, size * 0.022)) {
-        blendPixel(raw, px, 56, 189, 248, 0.72)
+      // Dark obsidian outer housing bezel (#14141C) with smooth vertical catchlight
+      const vShade = Math.max(-1, Math.min(1, (c - y) / half))
+      if (sdf > -bezelW) {
+        raw[px] = 20
+        raw[px + 1] = 20
+        raw[px + 2] = 28
+        if (sdf > -bezelW + Math.max(0.7, size * 0.014) && vShade > 0) {
+          blendPixel(raw, px, 255, 255, 255, 0.16 * vShade)
+        }
+        continue
       }
 
-      // Segmented inner HUD ring
-      const ringRadius = size * 0.355
-      const ringThick = Math.max(0.8, size * 0.017)
-      const distRing = Math.abs(Math.hypot(x - c, y - c) - ringRadius)
-      if (distRing < ringThick + aa) {
-        const angle = Math.atan2(y - c, x - c)
-        // Subtle 4-quadrant HUD breaks
-        const inGap =
-          Math.abs(Math.sin(angle * 2)) < 0.14
-        if (!inGap) {
-          const ringA = Math.max(0, Math.min(1, (ringThick + aa - distRing) / aa))
-          blendPixel(raw, px, 56, 189, 248, ringA * 0.85)
+      // Luminous diagonal crimson-rose gradient inside bezel
+      const nx = x / Math.max(1, size - 1)
+      const ny = y / Math.max(1, size - 1)
+      const diag = Math.max(0, Math.min(1, nx * 0.55 + ny * 0.65 - 0.1))
+
+      let r, g, b
+      if (diag < 0.5) {
+        const t = diag * 2
+        r = lerp(251, 225, t) // #FB7185 -> #E11D48
+        g = lerp(113, 29, t)
+        b = lerp(133, 72, t)
+      } else {
+        const t = (diag - 0.5) * 2
+        r = lerp(225, 159, t) // #E11D48 -> #9F1239
+        g = lerp(29, 18, t)
+        b = lerp(72, 57, t)
+      }
+
+      // Soft upper-left radial sheen for studio glass depth
+      const sheenDist = Math.hypot(nx - 0.28, ny - 0.22)
+      const sheen = Math.max(0, 1 - sheenDist * 1.9) * 0.22
+      r = Math.min(255, r + (255 - r) * sheen)
+      g = Math.min(255, g + (255 - g) * sheen)
+      b = Math.min(255, b + (255 - b) * sheen)
+
+      raw[px] = Math.round(r)
+      raw[px + 1] = Math.round(g)
+      raw[px + 2] = Math.round(b)
+
+      // Smooth inner specular highlight along top & soft bevel along bottom (zero hard midline seam!)
+      const innerEdge = -sdf - bezelW
+      if (innerEdge < size * 0.045) {
+        const edgeStrength = 1 - innerEdge / (size * 0.045)
+        if (vShade > 0) {
+          blendPixel(raw, px, 255, 255, 255, edgeStrength * vShade * 0.3)
+        } else {
+          blendPixel(raw, px, 40, 6, 16, edgeStrength * -vShade * 0.36)
         }
       }
 
-      // Top energy spark accent (red-cyan signature nod)
-      const topNodeDist = Math.hypot(x - c, y - (c - ringRadius))
-      const topNodeR = Math.max(1.2, size * 0.036)
-      if (topNodeDist < topNodeR + aa) {
-        const nodeA = Math.max(0, Math.min(1, (topNodeR + aa - topNodeDist) / aa))
-        blendPixel(raw, px, 244, 63, 94, nodeA)
+      // Subtle drop shadow directly under the white "W" monogram
+      let minShadow = Infinity
+      for (let i = 0; i < pts.length - 1; i++) {
+        const d = distToSegment(
+          x,
+          y - shadowOffY,
+          pts[i][0],
+          pts[i][1],
+          pts[i + 1][0],
+          pts[i + 1][1]
+        )
+        if (d < minShadow) minShadow = d
+      }
+      if (minShadow < strokeW * 1.45) {
+        const sAlpha = Math.max(0, 1 - minShadow / (strokeW * 1.45)) * 0.35
+        blendPixel(raw, px, 68, 6, 24, sAlpha)
       }
 
-      // Stylized "W" monogram strokes + soft bloom
+      // Bold, pure-white geometric "W" monogram
       let minSeg = Infinity
       for (let i = 0; i < pts.length - 1; i++) {
         const d = distToSegment(x, y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1])
         if (d < minSeg) minSeg = d
       }
-      if (minSeg < strokeW * 1.9) {
-        const bloom = Math.max(0, 1 - minSeg / (strokeW * 1.9))
-        blendPixel(raw, px, 56, 189, 248, bloom * 0.45)
-      }
       if (minSeg < strokeW + aa) {
         const coreA = Math.max(0, Math.min(1, (strokeW + aa - minSeg) / aa))
-        blendPixel(raw, px, 224, 242, 254, coreA)
-      }
-
-      // Bright glowing nodes at the 5 "W" vertices
-      const nodeR = strokeW * 1.15
-      for (let i = 0; i < pts.length; i++) {
-        const nd = Math.hypot(x - pts[i][0], y - pts[i][1])
-        if (nd < nodeR + aa) {
-          const na = Math.max(0, Math.min(1, (nodeR + aa - nd) / aa))
-          blendPixel(raw, px, 56, 189, 248, na * 0.95)
-        }
+        blendPixel(raw, px, 255, 255, 255, coreA)
       }
     }
   }
